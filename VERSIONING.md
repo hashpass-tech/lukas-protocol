@@ -21,7 +21,7 @@ pnpm version:major
 pnpm version:current
 ```
 
-Before creating a branch, the release command runs the repository-wide private-key scan. The versioning release-PR command then checks that the working tree is clean, runs its own secret check, generates the changelog, updates the global package versions, and opens a PR against `main`. GitHub CLI (`gh`) must be installed and authenticated. A dry run is available with `--dry-run`, and another target branch can be selected with `--base <branch>`.
+Before creating a branch, the release wrapper runs the repository-wide private-key scan. The versioning release-PR command requires a clean working tree, generates the changelog, updates global package versions, and opens a PR against `main`. Its initial staged-file scan is empty on a clean tree; Husky scans the staged release commit before it is created. The wrapper then sets a versioned PR title and a body with the release summary, affected surfaces, and changelog notes. GitHub CLI (`gh`) must be installed and authenticated. Use `--dry-run` to preview, or `--base <branch>` to choose another target.
 
 The release PR synchronizes these files:
 
