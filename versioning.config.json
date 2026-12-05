@@ -1,0 +1,21 @@
+{
+  "rootPackageJson": "package.json",
+  "packages": ["apps/web", "apps/docs"],
+  "changelogFile": "CHANGELOG.md",
+  "conventionalCommits": true,
+  "syncDependencies": false,
+  "ignorePackages": ["lukas-sdk", "legal-content", "contracts"],
+  "changelog": {
+    "preset": "angular",
+    "releaseCount": 0,
+    "tagPrefix": "v"
+  },
+  "extensions": [
+    { "path": "./scripts/versioning-metadata-extension.cjs" }
+  ],
+  "extensionConfig": {
+    "secrets-check": {
+      "enabled": true
+    }
+  }
+}
