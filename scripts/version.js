@@ -11,7 +11,8 @@ if (versionType !== 'status' && !supportedTypes.has(versionType)) {
 }
 
 if (versionType === 'status') {
-  runVersioning(['status']);
+  const { version } = require('../package.json');
+  console.log(`Global release version: v${version}`);
 } else {
   const scan = spawnSync(process.execPath, ['scripts/security-scan.js', '--full'], { stdio: 'inherit' });
   if (scan.status !== 0) process.exit(scan.status || 1);
