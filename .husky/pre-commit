@@ -3,20 +3,22 @@
 
 echo "🔍 Running pre-commit security and lint checks..."
 
-# Run security scan
-echo "🔐 Scanning for security vulnerabilities..."
-node scripts/security-scan.js
-if [ $? -ne 0 ]; then
+echo "🔐 Scanning staged files for security vulnerabilities..."
+node scripts/security-scan.js || {
   echo "❌ Security scan failed. Commit aborted."
   exit 1
-fi
+}
 
-# Run lint-staged
 echo "📝 Running linting on staged files..."
-npx lint-staged
-if [ $? -ne 0 ]; then
+npx lint-staged || {
   echo "❌ Linting failed. Commit aborted."
   exit 1
-fi
+}
+
+echo "🔒 Running versioning private-key scan..."
+npx --no-install versioning check-secrets || {
+  echo "❌ Versioning secret scan failed. Commit aborted."
+  exit 1
+}
 
 echo "✅ All checks passed!"
