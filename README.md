@@ -1,18 +1,20 @@
-# 🇱🇦 **$LUKAS – The First LatAm Basket-Stable Meme Coin**
+# 🇱🇦 **$LUKAS – A Latin American Currency-Basket Meme Coin**
 
 [![Deploy to GitHub Pages](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/deploy.yml/badge.svg)](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/deploy.yml)
 [![Publish Lukas SDK](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/publish-sdk.yml/badge.svg)](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/publish-sdk.yml)
-[![Version](https://img.shields.io/badge/version-0.2.41-blue.svg)](./version.json)
+[![Version](https://img.shields.io/badge/version-0.2.46-blue.svg)](./version.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![npm](https://img.shields.io/npm/v/@lukas-protocol/sdk)](https://www.npmjs.com/package/@lukas-protocol/sdk)
 
-### **Open-Source Monorepo: Index Oracle • Uniswap v4 Hook • Adapters • Stabilizer Vault**
+### **Open-Source Monorepo: Basket Reference Oracle • Uniswap v4 Hook • Adapters • Stabilizer Vault**
 
 ---
 
 ## 🌎 Overview
 
-**$LUKAS** is an open, community-driven protocol that introduces the **world's first regional Latin American basket-stable meme coin**, pegged to a weighted index of **BRL, MXN, COP, CLP, and ARS** currencies:
+The project describes **$LUKAS** as a community meme coin and defines a reference basket of five Latin American currencies: Brazilian real (BRL), Mexican peso (MXN), Colombian peso (COP), Chilean peso (CLP), and Argentine peso (ARS). The currency codes follow ISO 4217 [2].
+
+The protocol sets these basket weights:
 
 | Currency | Weight |
 | -------- | ------ |
@@ -22,18 +24,22 @@
 | CLP      | 10%    |
 | ARS      | 5%     |
 
-📌 **1 LUKAS ≈ 1 LatAm Peso Index (LPI)**
+The project calls its weighted basket calculation the **LatAm Peso Index (LPI)**. The LPI is a project-defined reference measure; this repository makes no claim that it is an official, independently administered regional index or the world's first product of its kind. The 40/30/15/10/5 weights are protocol parameters chosen by the project, not trade-derived weights. By comparison, BIS effective exchange-rate indices use trade-derived weights and defined reference periods [3, 4].
 
-This repository provides the **on-chain infrastructure** that maintains the peg, using:
+The oracle contract computes a weighted USD value from configured currency-price feeds. It does not publish a normalized historical index series or base date. **1 LUKAS is designed to reference one LPI unit**; that target alone does not guarantee market parity, redemption, or a stable token price.
 
-* **Uniswap v4 Hooks** (Polygon)
-* **TWAP-based price adapters** from existing LatAm stablecoin pools
-* **Cross-chain FX feeds** for MXN & ARS
-* **CLP oracle integration**
-* **Stabilizer vault module** for mint/burn and liquidity management
-* **FHENIX encrypted stabilization** for privacy-preserving parameter management
+The deployment registry records the LPI contract as not deployed on Polygon Mainnet and lists deployments on Polygon Amoy and Sepolia testnets; the Sepolia entry identifies mock price feeds. See the [contract deployment registry](./packages/contracts/deployments.json) for the recorded status.
 
-The architecture is intentionally modular, censorship-resistant, and audit-friendly.
+This repository contains prototype contracts and adapters intended to calculate that reference and support stabilization strategies. Production behavior depends on deployed contracts, configured feeds, liquidity, and operating controls. The current codebase includes:
+
+* **Uniswap v4 hook contracts** (Polygon integration target)
+* **TWAP price adapters** for LatAm stablecoin pools
+* **Cross-chain FX feed adapters** for MXN and ARS
+* **CLP oracle adapter**
+* **Stabilizer vault logic** for mint/burn and liquidity management
+* **Fhenix encrypted-stabilization prototype** for privacy-preserving parameter management
+
+The architecture is modular. Its security and availability depend on the deployed configuration, feed operators, and governance controls.
 
 ---
 
@@ -87,39 +93,46 @@ This is a **Turborepo** monorepo containing:
 
 ---
 
-## ✨ Recent Updates (v0.2.41)
+## 📋 Latest Changes (v0.2.46)
 
-### Protocol Contracts Dashboard
-- **D3.js 2D Architecture Visualization** - Force-directed graph showing contract relationships
-- **Three.js 3D Visualization** - Interactive 3D view with orbiting nodes and animated connections
-- **2D/3D View Switcher** - Toggle between visualization modes (3D default)
-- **Directional Connection Arrows** - Shows dependency direction, bidirectional communication, and data flow
+### Bug Fixes
 
-### Infrastructure
-- **Automated Documentation Cleanup** - Old docs archived on each release
-- **Version Script Enhancements** - Auto-changelog generation from git commits
+* add explicit permissions to notify job in workflow ([40249a7](https://github.com/hashpass-tech/lukas-protocol/commit/40249a729005ea5939955dff16b6393b9522a695))
+* remove clear-text logging of sensitive information ([ff6dbe1](https://github.com/hashpass-tech/lukas-protocol/commit/ff6dbe1e4960a02ac261b608080d60404e14afbe))
+
+
+### Features
+
+* add German localization and clarify peso copy ([e903041](https://github.com/hashpass-tech/lukas-protocol/commit/e9030415588baafca5cdfc284647f201e1ed8cbe))
+* add wallet security tracker with enhanced security scanning ([95d0374](https://github.com/hashpass-tech/lukas-protocol/commit/95d03744c61a4973aff61f96f7dd4d1ba56b3059))
+
+
+
+
 
 ---
 
 ## ⚙️ Core Architecture
 
-$LUKAS stabilization system is built from three components:
+The repository's intended architecture has three components:
 
-### 1️⃣ LatAmBasketIndex (Polygon)
+### 1️⃣ LatAmBasketIndex (project-defined basket reference)
 
-A canonical on-chain oracle that calculates:
+A project oracle contract that calculates the weighted USD value of the configured currency basket from its price-feed inputs:
 
 ```
-LatAm Index = Σ (Fiat/USD_i * weight_i)
+Basket reference (USD) = Σ (USD price of one currency unit_i × weight_i)
 ```
 
-**Inputs:** BRZAdapter, COPMAdapter, MXNRemoteFeed, ARSRemoteFeed, CLPOracle
+The contract sets BRL 40%, MXN 30%, COP 15%, CLP 10%, and ARS 5%. Its `getIndexUSD()` result is a basket reference value, not an independently published or normalized market index.
 
-**Outputs:** `getIndexUSD()` → index in 1e8, `getLukasFairPriceInUSDC()` → price in 1e18
+**Feed adapters:** BRZAdapter, COPMAdapter, MXNRemoteFeed, ARSRemoteFeed, CLPOracle
+
+**Outputs:** `getIndexUSD()` → basket reference value in 1e8, `getLukasFairPriceInUSDC()` → reference price in 1e18
 
 ### 2️⃣ Uniswap v4 Hook – LukasHook
 
-Custom v4 hook attached to the **LUKAS/USDC Pool**:
+Custom v4 hook intended for a **LUKAS/USDC pool**:
 - Reads pool mid-price and fair value from LatAmBasketIndex
 - Emits peg deviation events
 - Triggers StabilizerVault actions (mint/burn/LP management)
@@ -133,15 +146,17 @@ Controlled module for monetary actions:
 
 ---
 
-## 🔌 Supported Price Feeds
+## 🔌 Price-Feed Adapter Implementations
 
-| Currency | Source                       | Implementation    |
-| -------- | ---------------------------- | ----------------- |
-| BRL      | BRZ/USDT pool (Polygon)      | BRZAdapter.sol    |
-| MXN      | MXNB/USDT pool (Ethereum)    | MXNRemoteFeed.sol |
-| COP      | COPM/USDT pool (Polygon)     | COPMAdapter.sol   |
-| ARS      | wARS/USDC pool (World Chain) | ARSRemoteFeed.sol |
-| CLP      | Chainlink/Pyth/off-chain     | CLPOracle.sol     |
+The table lists feed integrations represented in the repository. It does not assert that all feeds are live, production-grade, or configured on a mainnet deployment.
+
+| Currency | Feed integration described by the codebase | Implementation    |
+| -------- | ------------------------------------------- | ----------------- |
+| BRL      | BRZ/USDT pool (Polygon)                     | BRZAdapter.sol    |
+| MXN      | MXNB/USDT pool (Ethereum)                   | MXNRemoteFeed.sol |
+| COP      | COPM/USDT pool (Polygon)                    | COPMAdapter.sol   |
+| ARS      | wARS/USDC pool (World Chain)                | ARSRemoteFeed.sol |
+| CLP      | Chainlink/Pyth/off-chain source             | CLPOracle.sol     |
 
 ---
 
@@ -204,7 +219,7 @@ Integration tests simulate:
 
 ## 🔒 Security Philosophy
 
-* **Immutable basket weights** after audit
+* **Constructor-set basket weights** in the current contract implementation
 * **Modular upgradeability** of feeds (not logic)
 * **Cross-chain price publishers use 2-of-N multisig**
 * **Optional timelock** for parameter changes
@@ -217,8 +232,8 @@ Integration tests simulate:
 
 | Phase | Status | Description |
 |-------|--------|-------------|
-| **Phase 1** | ✅ Complete | MVP – read-only peg awareness, all feeds connected |
-| **Phase 2** | ✅ Complete | Peg Response – StabilizerVault, mint/burn thresholds |
+| **Phase 1** | ✅ Testnet prototype | Basket oracle and price-feed adapters |
+| **Phase 2** | ✅ Testnet prototype | StabilizerVault and mint/burn threshold logic |
 | **Phase 3** | 🔄 In Progress | DAO & Multi-chain – governance, bridges |
 | **Phase 4** | 📋 Planned | Full Regional Currency Layer – merchant plugins, POS, remittance |
 
@@ -226,9 +241,21 @@ Integration tests simulate:
 
 ## 🌐 Vision
 
-> **$LUKAS is the first attempt to create a unified regional unit of account for Latin America.**
+> **$LUKAS explores a project-defined currency-basket reference and community meme coin for Latin America.**
 >
 > Built openly, transparently, collaboratively — by developers across LATAM who believe in monetary independence, open finance, and meme-powered adoption.
+
+---
+
+## 📖 References and Methodology Context
+
+These references support currency-code and index-methodology context. They do not independently verify the project's LPI weights, establish an official LPI benchmark, or substantiate a “first in the world” claim.
+
+1. **Lukas Protocol, v0.2.46 source and deployment registry.** Primary project records for the basket weights, contract calculation, and recorded network status: [LatAmBasketIndex.sol](./packages/contracts/src/oracles/LatAmBasketIndex.sol) and [deployments.json](./packages/contracts/deployments.json). These project records are not independent validation.
+2. **SIX Group, ISO 4217 Currency Codes.** SIX maintains the official ISO 4217 currency-code lists. [Currency-code standards and current lists](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html).
+3. **Bank for International Settlements, Effective Exchange Rates.** BIS describes its effective exchange-rate indices as weighted averages of bilateral exchange rates, with weights derived from manufacturing trade flows and a defined reference period. [BIS methodology overview](https://data.bis.org/topics/EER).
+4. **Klau, Marc, and San Sau Fung. “The New BIS Effective Exchange Rate Indices.” BIS Quarterly Review, March 2006.** Discusses currency selection, weighting schemes, and base periods for exchange-rate indices. [BIS paper](https://www.bis.org/publ/qtrpdf/r_qt0603e.pdf).
+5. **U.S. Securities and Exchange Commission, Division of Corporation Finance. “Staff Statement on Meme Coins,” February 27, 2025.** Provides the Division's general description of meme coins and their speculative and volatile characteristics; it is not a determination about $LUKAS. [SEC statement](https://www.sec.gov/newsroom/speeches-statements/staff-statement-meme-coins).
 
 ---
 
