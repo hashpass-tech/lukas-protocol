@@ -1,3 +1,21 @@
+## [0.2.46](https://github.com/hashpass-tech/lukas-protocol/compare/v0.2.45...v0.2.46) (2026-12-10)
+
+
+### Bug Fixes
+
+* add explicit permissions to notify job in workflow ([40249a7](https://github.com/hashpass-tech/lukas-protocol/commit/40249a729005ea5939955dff16b6393b9522a695))
+* remove clear-text logging of sensitive information ([ff6dbe1](https://github.com/hashpass-tech/lukas-protocol/commit/ff6dbe1e4960a02ac261b608080d60404e14afbe))
+
+
+### Features
+
+* add German localization and clarify peso copy ([e903041](https://github.com/hashpass-tech/lukas-protocol/commit/e9030415588baafca5cdfc284647f201e1ed8cbe))
+* add wallet security tracker with enhanced security scanning ([95d0374](https://github.com/hashpass-tech/lukas-protocol/commit/95d03744c61a4973aff61f96f7dd4d1ba56b3059))
+
+
+
+
+
 # Changelog
 
 All notable changes to this project will be documented in this file.
