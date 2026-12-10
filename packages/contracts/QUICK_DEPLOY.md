@@ -163,7 +163,7 @@ export ETHERSCAN_API_KEY="your_api_key"
 ### RPC errors
 Try alternative RPC:
 ```bash
-export AMOY_RPC_URL="https://polygon-amoy.g.alchemy.com/v2/YOUR-API-KEY"
+export AMOY_RPC_URL="https://polygon-amoy.g.alchemy.com/v2/YOUR_KEY"
 ```
 
 ## Verification

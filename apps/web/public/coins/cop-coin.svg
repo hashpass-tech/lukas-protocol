@@ -18,7 +18,8 @@
   <!-- COP text -->
   <text x="128" y="145" text-anchor="middle"
         font-family="system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-        font-size="64" font-weight="700" fill="#1C1C1C">
+        font-size="64" font-weight="700" fill="#FFFFFF"
+        stroke="#1C1C1C" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
     COP
   </text>
 </svg>

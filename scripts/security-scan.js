@@ -144,6 +144,8 @@ const SENSITIVE_PATTERNS = [
     exclude: [
       /JWT_SECRET/i,  // Common placeholder
       /CLIENT_SECRET/i,  // Common placeholder
+      /0x[a-fA-F0-9]{40}/,  // EVM contract addresses are public identifiers
+      /FHENIX_PUBLIC_KEY/,  // Public encryption keys are not credentials
     ],
   },
 ];
@@ -370,23 +372,17 @@ function checkVulnerabilities(filePath) {
 }
 
 // Recursively get all files in directory
-function getAllFiles(dirPath, arrayOfFiles = []) {
+function getAllFiles() {
   try {
-    const files = fs.readdirSync(dirPath);
+    // Scan repository files and pending non-ignored files, not node_modules,
+    // build output, or local secrets excluded by .gitignore.
+    const output = execSync('git ls-files --cached --others --exclude-standard', {
+      encoding: 'utf8',
+    }).trim();
 
-    files.forEach(file => {
-      const filePath = path.join(dirPath, file);
-      
-      if (fs.statSync(filePath).isDirectory()) {
-        arrayOfFiles = getAllFiles(filePath, arrayOfFiles);
-      } else {
-        arrayOfFiles.push(filePath);
-      }
-    });
-
-    return arrayOfFiles;
+    return output ? output.split('\n') : [];
   } catch (error) {
-    return arrayOfFiles;
+    return [];
   }
 }
 

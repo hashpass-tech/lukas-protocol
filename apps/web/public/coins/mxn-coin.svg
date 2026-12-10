@@ -15,7 +15,8 @@
   <!-- MXN text -->
   <text x="128" y="145" text-anchor="middle"
         font-family="system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-        font-size="64" font-weight="700" fill="#222">
+        font-size="64" font-weight="700" fill="#FFFFFF"
+        stroke="#222222" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
     MXN
   </text>
 </svg>

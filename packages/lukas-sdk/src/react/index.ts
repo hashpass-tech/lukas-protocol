@@ -16,3 +16,8 @@ export * from './providers';
 
 // Adapters
 export * from './adapters';
+
+// Hooks (usePoolMetrics, useTransactionHistory, useTokenBalance, etc.)
+// NOTE: these were built but never wired up to this entrypoint before -
+// consumers had no way to import them from '@lukas-protocol/sdk/react'.
+export * from './hooks';

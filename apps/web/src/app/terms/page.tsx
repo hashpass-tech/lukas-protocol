@@ -17,6 +17,7 @@ const TERMS_TITLES: Record<Locale, string> = {
   es: "Términos de Servicio",
   pt: "Termos de Serviço",
   cl: "Términos de Servicio",
+  de: "Nutzungsbedingungen",
 };
 
 export default function TermsPage() {
@@ -30,7 +31,7 @@ export default function TermsPage() {
     const load = async () => {
       try {
         const detected = currentLocale || translator.detectBrowserLocale();
-        const locale: Exclude<Locale, "cl"> = detected === "cl" ? "es" : detected;
+        const locale: Exclude<Locale, "cl" | "de"> = detected === "cl" ? "es" : detected === "de" ? "en" : detected;
 
         const res = await fetch(`/legal/${locale}/terms.md`, { cache: "no-store" });
         if (!res.ok) throw new Error(`Failed to load terms (${res.status})`);
@@ -54,6 +55,11 @@ export default function TermsPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 pt-24 pb-28">
       <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      {currentLocale === "de" && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Dieser Rechtstext ist derzeit nur auf Englisch verfügbar.
+        </p>
+      )}
       {loading ? (
         <div className="text-sm text-muted-foreground">Loading…</div>
       ) : error ? (

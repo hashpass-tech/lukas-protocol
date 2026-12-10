@@ -68,6 +68,10 @@ function getContractAddresses(chainId: number, environment: 'stable' | 'testing'
       latAmBasketIndex: normalizeAddress(selectedContracts.LatAmBasketIndex?.address),
       lukasHook: normalizeAddress(selectedContracts.LukasHook?.address),
       usdc: normalizeAddress(selectedContracts.USDC?.address),
+      // "LukasUSDCPool" in deployments.json is the deployed MinimalPoolManager
+      // instance holding the LUKAS/USDC pool - this was previously missing
+      // here, which silently broke every pool-service contract call.
+      poolManager: normalizeAddress(selectedContracts.LukasUSDCPool?.address),
     };
   } catch (err) {
     console.warn('Failed to load contract deployments:', err);
@@ -85,6 +89,7 @@ function getZeroAddresses() {
     latAmBasketIndex: '0x0000000000000000000000000000000000000000',
     lukasHook: '0x0000000000000000000000000000000000000000',
     usdc: '0x0000000000000000000000000000000000000000',
+    poolManager: '0x0000000000000000000000000000000000000000',
   };
 }
 

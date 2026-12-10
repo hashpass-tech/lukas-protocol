@@ -10,10 +10,18 @@ export interface PoolState {
   sqrtPriceX96: bigint;
   /** Current tick */
   tick: number;
-  /** Total liquidity in pool */
-  liquidity: bigint;
-  /** 24-hour volume */
-  volume24h: number;
+  /**
+   * Total liquidity in pool, or `null` when the connected PoolManager
+   * doesn't track it (e.g. the test-only MinimalPoolManager, whose
+   * modifyLiquidity/mint/burn are no-ops).
+   */
+  liquidity: bigint | null;
+  /**
+   * 24-hour trading volume, or `null` when it can't be derived from the
+   * connected PoolManager's Swap events (e.g. MinimalPoolManager always
+   * emits zero amounts).
+   */
+  volume24h: number | null;
   /** Fee growth for token0 */
   feeGrowthToken0: bigint;
   /** Fee growth for token1 */
@@ -44,11 +52,14 @@ export interface Transaction {
   tokenIn: string;
   /** Output token address */
   tokenOut: string;
-  /** Input amount */
+  /**
+   * Input amount. `0n` when the connected PoolManager's Swap event doesn't
+   * carry real amounts (e.g. MinimalPoolManager always emits zero).
+   */
   amountIn: bigint;
-  /** Output amount */
+  /** Output amount (see {@link amountIn}) */
   amountOut: bigint;
-  /** Price impact percentage */
+  /** Price impact percentage (0 when amounts aren't tracked, see {@link amountIn}) */
   priceImpact: number;
   /** Transaction timestamp */
   timestamp: number;
@@ -92,9 +103,10 @@ export interface PoolService {
   subscribeToPoolUpdates(callback: (state: PoolState) => void): () => void;
 
   /**
-   * Get 24-hour volume
+   * Get 24-hour volume. Returns `null` when the connected PoolManager
+   * doesn't emit enough data to compute it (see {@link PoolState.volume24h}).
    */
-  getVolume24h(): Promise<number>;
+  getVolume24h(): Promise<number | null>;
 
   /**
    * Get price deviation from fair value

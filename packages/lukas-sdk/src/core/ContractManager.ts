@@ -34,18 +34,24 @@ const STABILIZER_VAULT_ABI = [
 ];
 
 /**
- * Basic LatAm Basket Index Oracle ABI (placeholder - will be replaced with actual ABI)
+ * LatAm Basket Index Oracle ABI, matching the deployed LatAmBasketIndex.sol
+ * contract (see packages/contracts/out/LatAmBasketIndex.sol/LatAmBasketIndex.json).
+ *
+ * NOTE: getCurrentPrice/getFairPrice/getPegStatus/getIndexUSD-as-a-struct below
+ * were a placeholder guess that doesn't exist on-chain; they're kept commented
+ * out as a map to what CachedOracleService/OracleServiceImpl still assume.
+ * Only getLukasFairPriceInUSDC (used by PoolServiceImpl.getPriceDeviation) and
+ * hasStaleFeeds are currently wired up to real callers.
  */
 const LATAM_BASKET_INDEX_ABI = [
-  'function getCurrentPrice() view returns (uint256)',
-  'function getFairPrice() view returns (uint256)',
-  'function getIndexUSD() view returns (tuple(uint256 valueUSD, uint256 lastUpdated, bool isStale))',
-  'function getCurrencyPrice(string currency) view returns (tuple(string currency, uint256 priceUSD, uint256 lastUpdated, bool isStale))',
-  'function getPegStatus() view returns (tuple(uint256 poolPrice, uint256 fairPrice, uint256 deviation, bool isOverPeg, bool shouldStabilize))',
-  'function getBasketComposition() view returns (tuple(string[] currencies, uint256[] weights, uint256[] prices, uint256[] lastUpdated))',
+  'function getLukasFairPriceInUSDC() view returns (uint256 price)',
+  'function getIndexUSD() view returns (uint256 indexValue, uint256 lastUpdated)',
+  'function getCurrencyPrice(string currency) view returns (uint256 price, uint256 weight)',
+  'function getCurrencyPriceUSD(string currency) view returns (uint256 price, uint256 timestamp)',
+  'function getBasketComposition() view returns (string[] currencySymbols, uint256[] weights, uint256[] prices, uint256[] timestamps)',
+  'function getWeights() view returns (string[] currencies, uint256[] weights)',
   'function hasStaleFeeds() view returns (bool)',
-  'event IndexUpdate(uint256 newValue, uint256 timestamp)',
-  'event PegDeviation(uint256 poolPrice, uint256 fairPrice, uint256 deviationBps, bool isOverPeg)',
+  'function owner() view returns (address)',
 ];
 
 /**
@@ -60,15 +66,24 @@ const LUKAS_HOOK_ABI = [
 ];
 
 /**
- * Basic Uniswap V4 PoolManager ABI (placeholder - will be replaced with actual ABI)
+ * PoolManager ABI, matching the actually-deployed MinimalPoolManager.sol
+ * (see packages/contracts/out/MinimalPoolManager.sol/MinimalPoolManager.json
+ * and packages/contracts/src/MinimalPoolManager.sol).
+ *
+ * This is NOT the full Uniswap V4 PoolManager: MinimalPoolManager is an
+ * explicitly test-only stub ("NOT for production"). Notably:
+ *  - getSlot0 takes the raw poolId (bytes32), not a poolKey tuple, and
+ *    returns a plain tuple (no getLiquidity function exists at all).
+ *  - modifyLiquidity/mint/burn are no-ops - liquidity is never tracked.
+ *  - swap() nudges sqrtPriceX96 by a fixed +-0.1% and emits amount0/amount1
+ *    as 0 - there's no real token movement or volume to read back.
  */
 const POOL_MANAGER_ABI = [
-  'function getSlot0(tuple(address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks) key) view returns (tuple(uint160 sqrtPriceX96, int24 tick, uint16 protocolFee, uint8 unlocked))',
-  'function getLiquidity(tuple(address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks) key) view returns (uint128)',
-  'function getPoolId(tuple(address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks) key) view returns (bytes32)',
-  'event Swap(bytes32 indexed poolId, int128 amount0, int128 amount1, uint160 sqrtPriceX96, uint128 liquidity, int24 tick)',
-  'event Mint(bytes32 indexed poolId, address indexed sender, int24 tickLower, int24 tickUpper, uint128 amount, bytes hookData)',
-  'event Burn(bytes32 indexed poolId, address indexed sender, int24 tickLower, int24 tickUpper, uint128 amount)',
+  'function getSlot0(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)',
+  'function pools(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, bool initialized)',
+  'function owner() view returns (address)',
+  'event Initialize(bytes32 indexed poolId, uint160 sqrtPriceX96, int24 tick)',
+  'event Swap(bytes32 indexed poolId, address indexed sender, int128 amount0, int128 amount1)',
 ];
 
 /**

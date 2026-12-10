@@ -75,6 +75,7 @@ This is a **Turborepo** monorepo containing:
 ### Contract Documentation
 - 📦 **[packages/contracts/README.md](./packages/contracts/README.md)** - Smart contracts overview
 - 📊 **[packages/contracts/DEPLOYMENT_STATUS.md](./packages/contracts/DEPLOYMENT_STATUS.md)** - Live deployment tracking
+- 🧭 **[packages/contracts/CELO_MAINNET_DEPLOYMENT_DECISIONS.md](./packages/contracts/CELO_MAINNET_DEPLOYMENT_DECISIONS.md)** - Celo mainnet deployment decisions and launch gates
 
 ### SDK Documentation
 - 📘 **[packages/lukas-sdk/README.md](./packages/lukas-sdk/README.md)** - SDK usage guide
