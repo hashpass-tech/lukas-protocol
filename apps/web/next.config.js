@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const path = require('path');
+const { version: appVersion } = require('../../package.json');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -10,6 +11,9 @@ const nextConfig = {
   outputFileTracingRoot: path.join(__dirname, '../../'),
   trailingSlash: true,
   skipTrailingSlashRedirect: false,
+  env: {
+    NEXT_PUBLIC_APP_VERSION: appVersion,
+  },
   images: {
     unoptimized: true,
   },

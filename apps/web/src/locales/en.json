@@ -1,5 +1,5 @@
 {
-  "hero.subtitle": "The Center of Gravity for Latin American Weights",
+  "hero.subtitle": "The Center of Gravity for Latin American Pesos",
   "Scroll to explore": "Scroll to explore",
   "Currency Weights": "Currency Weights",
   "Join the Movement": "Join the Movement",
@@ -49,8 +49,15 @@
   "download.whitepaper": "Whitepaper",
   "download.manifesto": "Manifesto",
   "download.or_share": "or share",
+  "download.share_message": "Check out $LUKAS — the center of gravity for Latin American pesos 🌎",
   "brand.name": "$LUKAS",
   "brand.name.full": "$(LKS) LUKAS",
+  "settings.title": "Settings",
+  "settings.language": "Language",
+  "settings.appearance": "Appearance",
+  "settings.theme.light": "Light",
+  "settings.theme.dark": "Dark",
+  "resources.button": "Resources",
   "footer.docs": "Docs",
   "footer.privacy": "Privacy",
   "footer.terms": "Terms"

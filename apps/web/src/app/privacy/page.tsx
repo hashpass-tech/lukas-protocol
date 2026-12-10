@@ -17,6 +17,7 @@ const PRIVACY_TITLES: Record<Locale, string> = {
   es: "Política de Privacidad",
   pt: "Política de Privacidade",
   cl: "Política de Privacidad",
+  de: "Datenschutzerklärung",
 };
 
 export default function PrivacyPage() {
@@ -30,7 +31,7 @@ export default function PrivacyPage() {
     const load = async () => {
       try {
         const detected = currentLocale || translator.detectBrowserLocale();
-        const locale: Exclude<Locale, "cl"> = detected === "cl" ? "es" : detected;
+        const locale: Exclude<Locale, "cl" | "de"> = detected === "cl" ? "es" : detected === "de" ? "en" : detected;
 
         const res = await fetch(`/legal/${locale}/privacy.md`, { cache: "no-store" });
         if (!res.ok) throw new Error(`Failed to load privacy policy (${res.status})`);
@@ -54,6 +55,11 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 pt-24 pb-28">
       <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      {currentLocale === "de" && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Dieser Rechtstext ist derzeit nur auf Englisch verfügbar.
+        </p>
+      )}
       {loading ? (
         <div className="text-sm text-muted-foreground">Loading…</div>
       ) : error ? (

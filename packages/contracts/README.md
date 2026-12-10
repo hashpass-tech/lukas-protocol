@@ -177,6 +177,7 @@ Current test coverage:
 
 ## Documentation
 
+- [CELO_MAINNET_DEPLOYMENT_DECISIONS.md](./CELO_MAINNET_DEPLOYMENT_DECISIONS.md) - Celo canonical-chain decision and mainnet launch gates
 - [DEPLOYMENTS.md](./DEPLOYMENTS.md) - Deployment tracking system
 - [CONTRACT_VERSIONING.md](./CONTRACT_VERSIONING.md) - Versioning strategy
 - [TASK_7_VERIFICATION.md](./TASK_7_VERIFICATION.md) - Task verification checklist

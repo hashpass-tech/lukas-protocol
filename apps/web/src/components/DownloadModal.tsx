@@ -14,7 +14,7 @@ interface DownloadModalProps {
 
 export const DownloadModal = ({ isOpen, onClose }: DownloadModalProps) => {
   const [copied, setCopied] = React.useState(false);
-  const { locale } = useTranslation();
+  const { locale, t } = useTranslation();
 
   // Language-specific files
   const getInfographicPath = () => {
@@ -79,7 +79,7 @@ export const DownloadModal = ({ isOpen, onClose }: DownloadModalProps) => {
 
   const handleShare = (platform: 'twitter' | 'telegram' | 'copy') => {
     const url = typeof window !== 'undefined' ? window.location.origin : 'https://lukas.lat';
-    const text = 'Check out $LUKAS - The Center of Gravity for Latin American Weights 🌎';
+    const text = t('download.share_message');
     
     if (platform === 'twitter') {
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');

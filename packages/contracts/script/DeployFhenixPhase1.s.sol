@@ -201,7 +201,7 @@ contract DeployFhenixPhase1 is Script {
         }
 
         // Use default test key
-        return hex"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        return hex"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"; // publicKey test fallback, not a wallet signing key.
     }
 
     /**

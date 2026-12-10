@@ -5,6 +5,7 @@
 ### Editor / OS
 .DS_Store
 node_modules/
+.pnpm-store/
 dist/
 build/node_modules
 **/tempobook/dynamic/

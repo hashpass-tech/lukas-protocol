@@ -1,15 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { LightPullThemeSwitcher } from "@/components/LightPullThemeSwitcher";
+import { AppSettings } from "@/components/AppSettings";
 import { WalletHeader } from "@/components/WalletHeader";
-import { MobileThemeSwitcher } from "@/components/MobileThemeSwitcher";
 import { Menu, X } from "lucide-react";
 import { Trans } from "@/components/Trans";
-import { DownloadButton } from "@/components/DownloadButton";
 import Footer from "@/components/Footer";
 import { useSidebar } from "@/contexts/SidebarContext";
 
@@ -33,19 +30,8 @@ export function HeaderClient() {
             </Link>
           </div>
 
-          {/* Center: Language + Download + Pages Navigation */}
+          {/* Center: Pages Navigation */}
           <div className="hidden md:flex items-center gap-3">
-            {/* Language Switcher */}
-            <LanguageSwitcher />
-            
-            {/* Download Button */}
-            <div className="md:flex lg:hidden">
-              <DownloadButton variant="icon-only" />
-            </div>
-            <div className="hidden lg:flex">
-              <DownloadButton variant="full" />
-            </div>
-            
             {/* Pages Navigation - Grouped with visual container */}
             <div className="flex items-center gap-1 px-2 py-1 bg-muted/30 rounded-lg border border-border/50">
               <span className="text-xs text-muted-foreground font-medium mr-1 hidden lg:inline">Pages:</span>
@@ -76,10 +62,10 @@ export function HeaderClient() {
             </div>
           </div>
 
-          {/* Right: Theme + Wallet */}
+          {/* Right: Settings + Wallet */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 justify-end">
-            <div className="hidden sm:flex">
-              <LightPullThemeSwitcher />
+            <div className="hidden sm:flex flex-shrink-0">
+              <AppSettings />
             </div>
             <div className="hidden sm:flex flex-shrink-0">
               <WalletHeader connectTextKey="connect.wallet" />
@@ -164,19 +150,8 @@ export function HeaderClient() {
                 </div>
               </div>
               
-              {/* Settings Section */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Settings</h3>
-                <div className="space-y-2">
-                  <div>
-                    <LanguageSwitcher />
-                  </div>
-                  <DownloadButton variant="full" />
-                  <div>
-                    <MobileThemeSwitcher />
-                  </div>
-                </div>
-              </div>
+              {/* Shared settings controls */}
+              <AppSettings variant="panel" />
             </div>
             <div className="pt-2 border-t border-border/60">
               <WalletHeader connectTextKey="connect.wallet" />

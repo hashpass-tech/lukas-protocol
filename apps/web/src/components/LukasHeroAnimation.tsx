@@ -8,6 +8,8 @@ import { useTranslation } from '@/lib/translator';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useWallet } from '@/app/providers/wallet-provider';
 import { getNetworkColors } from '@/lib/network-colors';
+import { DecryptText } from '@/components/DecryptText';
+import { BRAND_TICKER, BRAND_TICKER_DISPLAY, BRAND_TICKER_SEQUENCE, LEGACY_BRAND_TICKER } from '@/lib/brand';
 
 // Orb component for the background
 const Orb = ({ size, x, y, color, delay }: { size: number; x: number; y: number; color: string; delay: number }) => {
@@ -45,7 +47,7 @@ export const LukasHeroAnimation = () => {
     const { chainId } = useWallet();
     const [isMobile, setIsMobile] = useState(false);
     const [networkColors, setNetworkColors] = useState(getNetworkColors(chainId));
-    const titleWords = (isMobile ? '$LUKAS' : '$(LKS) LUKAS').split('');
+    const titleWords = (isMobile ? BRAND_TICKER_DISPLAY : `$(${LEGACY_BRAND_TICKER}) ${BRAND_TICKER}`).split('');
     const [visibleWords, setVisibleWords] = useState(0);
     const [subtitleVisible, setSubtitleVisible] = useState(false);
     const [delays, setDelays] = useState<number[]>([]);
@@ -296,7 +298,7 @@ export const LukasHeroAnimation = () => {
                             opacity: subtitleVisible ? undefined : 0
                         }}
                     >
-                        <Trans i18nKey="hero.subtitle" fallback="The Center of Gravity for Latin American Weights" />
+                        <Trans i18nKey="hero.subtitle" fallback="The Center of Gravity for Latin American Pesos" />
                     </div>
                 </div>
 
@@ -382,9 +384,16 @@ export const LukasHeroAnimation = () => {
                                         </button>
                                     ) : (
                                         <div className="relative w-full h-full flex items-center justify-center group cursor-pointer">
-                                            <span className="text-white font-black text-lg md:text-2xl tracking-tight">
-                                                $LKS
-                                            </span>
+                                            <DecryptText
+                                                words={BRAND_TICKER_SEQUENCE}
+                                                holdMs={2400}
+                                                scrambleMs={40}
+                                                revealStepMs={60}
+                                                startDelayMs={1200}
+                                                loop
+                                                className="text-white font-black text-base md:text-xl tracking-tight"
+                                            />
+                                            {/* Rebrand badge: old $LKS ticker decrypting into $LUKAS */}
                                             {/* Subtle play layer indicator */}
                                             <div className="absolute inset-0 rounded-full bg-gradient-to-br from-emerald-500/0 via-transparent to-emerald-500/0 group-hover:from-emerald-500/10 group-hover:to-emerald-500/5 transition-all duration-300" />
                                             <div className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">

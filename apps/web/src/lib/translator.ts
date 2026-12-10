@@ -1,7 +1,7 @@
 import React from 'react'
 import { localeMessages } from './locales'
 
-export type Locale = 'en' | 'es' | 'pt' | 'cl'
+export type Locale = 'en' | 'es' | 'pt' | 'cl' | 'de'
 
 export class Translator {
   private currentLocale: Locale = 'en'
@@ -44,13 +44,13 @@ export class Translator {
     
     // 1. Check localStorage
     const stored = localStorage.getItem('language') as Locale
-    if (['en', 'es', 'pt', 'cl'].includes(stored)) {
+    if (['en', 'es', 'pt', 'cl', 'de'].includes(stored)) {
       return stored
     }
 
     // 2. Check browser language
     const browserLang = navigator.language.split('-')[0] as Locale
-    if (['en', 'es', 'pt', 'cl'].includes(browserLang)) {
+    if (['en', 'es', 'pt', 'cl', 'de'].includes(browserLang)) {
       return browserLang
     }
 

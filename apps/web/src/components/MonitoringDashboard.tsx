@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useLukasSDK } from '@/app/providers/lukas-sdk-provider';
+import { useTransactionHistory } from '@lukas-protocol/sdk/react';
 import { usePoolMetrics } from '../hooks/usePoolMetrics';
 import { PriceChart } from './PriceChart';
 
@@ -21,35 +22,35 @@ export interface MonitoringDashboardProps {
 
 /**
  * Unified Pool Monitoring Dashboard
- * 
+ *
  * Combines metrics, transactions, and activity in one responsive component
  * with proper dark/light theme support using CSS variables.
  */
 export function MonitoringDashboard(): JSX.Element {
   const { sdk } = useLukasSDK();
   const poolMetrics = usePoolMetrics(10000);
-  
+
   const [activeTab, setActiveTab] = useState<'overview' | 'chart' | 'activity'>('overview');
   const [isInitialized, setIsInitialized] = useState(false);
-  const [transactions] = useState<Transaction[]>([
-    {
-      hash: '0xbc78a6a1ad3b9f90a1f5187e79a26ab3bc80d847766f54ef9ab5dfc239e1e746',
-      type: 'liquidity',
-      timestamp: Date.now() - 300000,
-      status: 'confirmed',
-      from: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
-      amount: '10 LUKAS + 0.976 USDC',
-    },
-    {
-      hash: '0x' + Math.random().toString(16).slice(2, 66),
-      type: 'initialize',
-      timestamp: Date.now() - 600000,
-      status: 'confirmed',
-      from: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
-    },
-  ]);
 
-  const poolAddress = '0x48411eFDE2D053B2Fa9456d91dad8a9BE7a1574E';
+  // Real on-chain swap history for the LUKAS/USDC pool (replaces what used
+  // to be a hardcoded array with a Math.random()-generated fake tx hash).
+  // Note: the deployed PoolManager is a test-only stub whose Swap event never
+  // carries real amounts, so these entries show hash/sender/time but no
+  // amount - see PoolServiceImpl.getTransactionHistory for why.
+  const { transactions: liveTransactions } = useTransactionHistory(sdk, {
+    limit: 10,
+    refreshInterval: 15000,
+  });
+  const transactions: Transaction[] = liveTransactions.map((tx) => ({
+    hash: tx.hash,
+    type: tx.type === 'swap' ? 'swap' : 'liquidity',
+    timestamp: tx.timestamp * 1000, // on-chain timestamp is in seconds
+    status: tx.status,
+    from: tx.from,
+  }));
+
+  const poolAddress = sdk?.getNetworkInfo().contracts.poolManager ?? '0x0000000000000000000000000000000000000000';
 
   useEffect(() => {
     if (sdk && !isInitialized) setIsInitialized(true);
@@ -99,7 +100,11 @@ export function MonitoringDashboard(): JSX.Element {
     }
   };
 
-  const totalLiquidity = poolMetrics.poolState
+  // poolState.liquidity is `null` when the connected PoolManager doesn't
+  // track it (true for the currently-deployed test contract - see
+  // PoolServiceImpl). Number(null) is 0, not NaN, so this must be checked
+  // explicitly or "not tracked" would render as a misleading "$0.00".
+  const totalLiquidity = poolMetrics.poolState?.liquidity != null
     ? (Number(poolMetrics.poolState.liquidity) / 1e18) * (poolMetrics.price || 0)
     : null;
 
@@ -130,9 +135,21 @@ export function MonitoringDashboard(): JSX.Element {
             <h2 className="text-lg sm:text-xl font-bold text-foreground">Pool Monitoring</h2>
             <p className="text-xs sm:text-sm text-muted-foreground">Real-time LUKAS/USDC metrics</p>
           </div>
-          <span className="self-start px-2 py-0.5 text-[10px] font-medium bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 rounded-full">
-            DEMO DATA
-          </span>
+          {poolMetrics.isMockData ? (
+            <span
+              className="self-start px-2 py-0.5 text-[10px] font-medium bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 rounded-full"
+              title="Live pool state is unavailable right now, showing fallback values"
+            >
+              DEMO DATA
+            </span>
+          ) : (
+            <span
+              className="self-start px-2 py-0.5 text-[10px] font-medium bg-green-500/20 text-green-600 dark:text-green-400 rounded-full"
+              title="Reading live state from the deployed pool contract"
+            >
+              LIVE
+            </span>
+          )}
         </div>
       </div>
 
@@ -169,15 +186,23 @@ export function MonitoringDashboard(): JSX.Element {
               </div>
               <div className="p-3 sm:p-4 bg-card rounded-lg border border-border transition-colors duration-200">
                 <p className="text-muted-foreground text-[10px] sm:text-xs mb-1">Total Liquidity</p>
-                <p className="text-lg sm:text-2xl font-bold text-foreground">${formatNumber(totalLiquidity)}</p>
+                <p className="text-lg sm:text-2xl font-bold text-foreground">
+                  {totalLiquidity != null ? `$${formatNumber(totalLiquidity)}` : 'Not tracked'}
+                </p>
                 <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
-                  {poolMetrics.poolState ? `${(Number(poolMetrics.poolState.liquidity) / 1e18).toFixed(2)} LUKAS` : 'N/A'}
+                  {poolMetrics.poolState?.liquidity != null
+                    ? `${(Number(poolMetrics.poolState.liquidity) / 1e18).toFixed(2)} LUKAS`
+                    : 'Test contract has no liquidity accounting'}
                 </p>
               </div>
               <div className="p-3 sm:p-4 bg-card rounded-lg border border-border transition-colors duration-200">
                 <p className="text-muted-foreground text-[10px] sm:text-xs mb-1">24h Volume</p>
-                <p className="text-lg sm:text-2xl font-bold text-foreground">${formatNumber(poolMetrics.volume24h)}</p>
-                <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">Trading volume</p>
+                <p className="text-lg sm:text-2xl font-bold text-foreground">
+                  {poolMetrics.volume24h != null ? `$${formatNumber(poolMetrics.volume24h)}` : 'Not tracked'}
+                </p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
+                  {poolMetrics.volume24h != null ? 'Trading volume' : 'Swap events carry no real amounts'}
+                </p>
               </div>
               <div className="p-3 sm:p-4 bg-card rounded-lg border border-border transition-colors duration-200">
                 <p className="text-muted-foreground text-[10px] sm:text-xs mb-1">Fee Tier</p>
@@ -203,7 +228,11 @@ export function MonitoringDashboard(): JSX.Element {
                     </div>
                     <div className="flex justify-between py-1.5">
                       <span className="text-muted-foreground">Liquidity</span>
-                      <span className="font-mono text-foreground">{(Number(poolMetrics.poolState.liquidity) / 1e18).toFixed(4)}</span>
+                      <span className="font-mono text-foreground">
+                        {poolMetrics.poolState.liquidity != null
+                          ? (Number(poolMetrics.poolState.liquidity) / 1e18).toFixed(4)
+                          : 'Not tracked'}
+                      </span>
                     </div>
                   </div>
                 </div>

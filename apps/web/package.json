@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "0.2.45",
+  "version": "0.2.46",
   "private": true,
   "scripts": {
     "dev": "node ../../scripts/sync-legal-content.js && next dev",
@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "engines": {
-    "node": "22.18.0"
+    "node": "24.21.0"
   },
   "dependencies": {
     "@account-kit/infra": "^4.81.3",
@@ -17,7 +17,7 @@
     "@base-org/account": "^2.5.0",
     "@coinbase/wallet-sdk": "^4.3.7",
     "@gemini-wallet/core": "^0.3.2",
-    "@lukas-protocol/sdk": "^0.2.22",
+    "@lukas-protocol/sdk": "workspace:*",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
     "@radix-ui/react-scroll-area": "^1.2.10",

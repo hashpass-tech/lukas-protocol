@@ -57,6 +57,7 @@ export function WalletHeader({ connectText = "Connect Wallet", connectTextKey }:
   const [selectedWallet, setSelectedWallet] = useState<string | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isWalletMenuOpen, setIsWalletMenuOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [networkColors, setNetworkColors] = useState(getNetworkColors(chainId));
 
@@ -140,14 +141,18 @@ export function WalletHeader({ connectText = "Connect Wallet", connectTextKey }:
 
   if (isConnected && address) {
     return (
-      <DropdownMenu>
+      <DropdownMenu open={isWalletMenuOpen} onOpenChange={setIsWalletMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <div className="relative group cursor-pointer" key={`wallet-header-${chainId}`}>
+          <button
+            type="button"
+            className="group relative isolate inline-flex cursor-pointer items-center overflow-hidden rounded-full border border-white/20 p-0 text-left text-white shadow-md transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            style={{ backgroundColor: networkColors.primaryDark }}
+          >
             {/* Dithering shader background for connected state - network-specific colors */}
-            <div className="absolute inset-0 rounded-full overflow-hidden">
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
               <DitheringShader
-                width={140}
-                height={32}
+                width={220}
+                height={40}
                 colorBack={networkColors.primaryDark}
                 colorFront={networkColors.primary}
                 shape="ripple"
@@ -155,11 +160,12 @@ export function WalletHeader({ connectText = "Connect Wallet", connectTextKey }:
                 pxSize={2}
                 speed={0.3}
                 className="w-full h-full"
+                style={{ width: "100%", height: "100%" }}
               />
             </div>
             
             {/* Button content overlay */}
-            <div className="relative px-3 py-1.5 flex items-center gap-2 text-white font-medium transition-all duration-300">
+            <div className="relative z-10 flex items-center gap-2 px-3 py-1.5 font-medium transition-all duration-300">
               <div 
                 className="w-2 h-2 rounded-full animate-pulse shadow-lg"
                 style={{
@@ -169,20 +175,25 @@ export function WalletHeader({ connectText = "Connect Wallet", connectTextKey }:
               />
               <span className="text-xs font-bold">{getNetworkIcon(chainId)}</span>
               <span className="text-sm font-semibold">{formatAddress(address)}</span>
-              <ChevronDown className="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-180" />
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  isWalletMenuOpen ? "rotate-180" : "rotate-0"
+                }`}
+                aria-hidden="true"
+              />
             </div>
             
             {/* Hover overlay */}
-            <div className="absolute inset-0 bg-white/10 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            <div className="pointer-events-none absolute inset-0 z-0 rounded-full bg-white/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
             
             {/* Subtle glow effect - network-specific */}
             <div 
-              className="absolute inset-0 rounded-full blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+              className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
               style={{
                 backgroundImage: `linear-gradient(to right, ${networkColors.primaryLight}20, ${networkColors.primary}20)`
               }}
             />
-          </div>
+          </button>
         </DropdownMenuTrigger>
         
         <DropdownMenuContent 

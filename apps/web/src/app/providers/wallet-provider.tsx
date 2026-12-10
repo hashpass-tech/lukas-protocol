@@ -1,7 +1,6 @@
 "use client";
 
 import { ReactNode, createContext, useContext, useState, useEffect, useRef } from 'react';
-import EthereumProvider from '@walletconnect/ethereum-provider';
 import { MetamaskIcon, CoinbaseWalletIcon, WalletConnectIcon, AlchemyIcon } from '@/components/ui/connect-wallet-modal';
 import { formatChainIdHex } from '@/lib/web3-config';
 
@@ -144,6 +143,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           // Ignore disconnect errors
         }
       }
+
+      // Lazy-load WalletConnect's provider on demand: its dependency tree is
+      // ~10MB unminified, so keeping it out of the static import graph keeps
+      // it out of the shared root layout chunk (avoids ChunkLoadError
+      // timeouts on slower connections for users who never use WalletConnect).
+      const { default: EthereumProvider } = await import('@walletconnect/ethereum-provider');
 
       const provider = await EthereumProvider.init({
         projectId,
@@ -642,6 +647,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
                   11155111: sepoliaRpc,
                   1: mainnetRpc,
                 };
+
+                // Lazy-load WalletConnect's provider on demand (see comment above)
+                const { default: EthereumProvider } = await import('@walletconnect/ethereum-provider');
 
                 // Initialize provider to restore session
                 const provider = await EthereumProvider.init({

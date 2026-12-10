@@ -5,5 +5,5 @@ export default function Home() {
 }
 
 export function generateStaticParams() {
-  return ["en", "es", "pt", "cl"].map((lang) => ({ lang }));
+  return ["en", "es", "pt", "cl", "de"].map((lang) => ({ lang }));
 }

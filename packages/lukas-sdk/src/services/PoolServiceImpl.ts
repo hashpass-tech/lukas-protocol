@@ -1,4 +1,4 @@
-import { Contract } from 'ethers';
+import { AbiCoder, Contract, keccak256, ZeroAddress } from 'ethers';
 import type { PoolService, PoolState, PoolLiquidity, Transaction } from './PoolService';
 import { LukasSDKError, LukasSDKErrorCode } from '../errors/LukasSDKError';
 
@@ -49,25 +49,26 @@ export class PoolServiceImpl implements PoolService {
    */
   async getPoolState(): Promise<PoolState> {
     try {
-      const poolKey = this.getPoolKey();
-      
-      // Get slot0 from pool manager
-      const slot0 = await (this.poolManager as any).getSlot0(poolKey);
-      
-      // Get liquidity
-      const liquidity = await (this.poolManager as any).getLiquidity(poolKey);
-      
+      const poolId = this.getPoolId();
+
+      // MinimalPoolManager.getSlot0(bytes32 poolId) -> (sqrtPriceX96, tick, protocolFee, lpFee)
+      const slot0 = await (this.poolManager as any).getSlot0(poolId);
+
       // Convert sqrtPriceX96 to price
       const price = this.sqrtPriceX96ToPrice(slot0.sqrtPriceX96);
-      
+
       return {
         price,
         sqrtPriceX96: slot0.sqrtPriceX96,
-        tick: slot0.tick,
-        liquidity,
-        volume24h: 0, // TODO: Calculate from events
-        feeGrowthToken0: slot0.feeGrowthGlobal0X128 || BigInt(0),
-        feeGrowthToken1: slot0.feeGrowthGlobal1X128 || BigInt(0),
+        tick: Number(slot0.tick),
+        // MinimalPoolManager never tracks liquidity - modifyLiquidity/mint/burn
+        // are no-op stubs, so there is nothing real to read back here.
+        liquidity: null,
+        // Its Swap event always carries zero amounts, so volume can't be
+        // derived from on-chain history either.
+        volume24h: null,
+        feeGrowthToken0: BigInt(0),
+        feeGrowthToken1: BigInt(0),
       };
     } catch (error) {
       throw new LukasSDKError(
@@ -80,36 +81,17 @@ export class PoolServiceImpl implements PoolService {
 
   /**
    * Get pool liquidity
+   *
+   * The deployed PoolManager (MinimalPoolManager) is an explicitly
+   * test-only stub whose modifyLiquidity/mint/burn are no-ops - it never
+   * tracks real liquidity, so there is nothing genuine to return here.
+   * Callers should treat this as "not supported" rather than retry it.
    */
   async getPoolLiquidity(): Promise<PoolLiquidity> {
-    try {
-      const poolKey = this.getPoolKey();
-      
-      // Get liquidity amounts from pool
-      const liquidityAmount = await (this.poolManager as any).getLiquidity(poolKey);
-      
-      // Get current price to calculate USD value
-      const poolPrice = await this.getPoolPrice();
-      
-      // Estimate token amounts (simplified - would need actual position data)
-      const token0Amount = BigInt(0); // TODO: Calculate from liquidity
-      const token1Amount = BigInt(0); // TODO: Calculate from liquidity
-      
-      // Calculate total value (using liquidity amount and price)
-      const totalValueUSD = Number(liquidityAmount) * poolPrice;
-      
-      return {
-        token0: token0Amount,
-        token1: token1Amount,
-        totalValueUSD,
-      };
-    } catch (error) {
-      throw new LukasSDKError(
-        LukasSDKErrorCode.CONTRACT_CALL_FAILED,
-        'Failed to get pool liquidity',
-        error
-      );
-    }
+    throw new LukasSDKError(
+      LukasSDKErrorCode.CONTRACT_CALL_FAILED,
+      'Pool liquidity is not tracked by the deployed PoolManager (MinimalPoolManager has no liquidity accounting)'
+    );
   }
 
   /**
@@ -117,56 +99,40 @@ export class PoolServiceImpl implements PoolService {
    */
   async getTransactionHistory(limit: number = 50, offset: number = 0): Promise<Transaction[]> {
     try {
-      const poolKey = this.getPoolKey();
-      
-      // Get pool ID from pool key
-      const poolId = await (this.poolManager as any).getPoolId(poolKey);
-      
-      // Query Swap events from the pool
+      const poolId = this.getPoolId();
+
+      // MinimalPoolManager.Swap(poolId indexed, sender indexed, amount0, amount1)
       const swapFilter = (this.poolManager as any).filters.Swap(poolId);
       const swapEvents = await this.poolManager.queryFilter(swapFilter);
-      
-      // Parse events and convert to Transaction objects
+
       const transactions: Transaction[] = [];
-      
+
       for (const event of swapEvents) {
         try {
           // Type guard to check if this is an EventLog with args
           if (!('args' in event)) {
             continue;
           }
-          
+
           const args = event.args as any;
-          
-          // Determine token direction based on amount signs
-          const amount0 = args.amount0 as bigint;
-          const amount1 = args.amount1 as bigint;
-          
-          const tokenIn = amount0 < 0n ? this.lukasTokenAddress : this.usdcAddress;
-          const tokenOut = amount0 < 0n ? this.usdcAddress : this.lukasTokenAddress;
-          const amountIn = amount0 < 0n ? -amount0 : amount1;
-          const amountOut = amount0 < 0n ? amount1 : -amount0;
-          
-          // Get transaction receipt for gas info
           const receipt = await event.getTransactionReceipt();
-          
-          // Calculate price impact
-          const currentPrice = this.sqrtPriceX96ToPrice(args.sqrtPriceX96);
-          const executionPrice = Number(amountOut) / Number(amountIn);
-          const priceImpact = ((executionPrice - currentPrice) / currentPrice) * 100;
-          
+          const block = await event.getBlock();
+
           transactions.push({
             hash: event.transactionHash,
             type: 'swap',
-            tokenIn,
-            tokenOut,
-            amountIn,
-            amountOut: amountOut < 0n ? -amountOut : amountOut,
-            priceImpact,
-            timestamp: (await event.getBlock()).timestamp,
+            tokenIn: this.lukasTokenAddress,
+            tokenOut: this.usdcAddress,
+            // MinimalPoolManager's swap() never moves real tokens and always
+            // emits amount0 = amount1 = 0, so there's no real size/impact to
+            // report - only the fact that a swap call was made, by whom, when.
+            amountIn: BigInt(0),
+            amountOut: BigInt(0),
+            priceImpact: 0,
+            timestamp: block ? Number(block.timestamp) : 0,
             blockNumber: event.blockNumber,
             gasUsed: receipt?.gasUsed || BigInt(0),
-            from: event.transactionHash, // Will be updated with actual from address
+            from: args.sender,
             status: 'confirmed',
           });
         } catch (eventError) {
@@ -174,12 +140,10 @@ export class PoolServiceImpl implements PoolService {
           console.error('Error processing swap event:', eventError);
         }
       }
-      
+
       // Sort by timestamp descending and apply pagination
       transactions.sort((a, b) => b.timestamp - a.timestamp);
-      const paginatedTransactions = transactions.slice(offset, offset + limit);
-      
-      return paginatedTransactions;
+      return transactions.slice(offset, offset + limit);
     } catch (error) {
       throw new LukasSDKError(
         LukasSDKErrorCode.CONTRACT_CALL_FAILED,
@@ -213,19 +177,14 @@ export class PoolServiceImpl implements PoolService {
   }
 
   /**
-   * Get 24-hour volume
+   * Get 24-hour volume.
+   *
+   * Returns `null`: MinimalPoolManager's Swap event always carries
+   * amount0 = amount1 = 0 (see src/MinimalPoolManager.sol), so there is no
+   * real trade size to sum into a volume figure from on-chain history.
    */
-  async getVolume24h(): Promise<number> {
-    try {
-      // TODO: Calculate from swap events in the last 24 hours
-      return 0;
-    } catch (error) {
-      throw new LukasSDKError(
-        LukasSDKErrorCode.CONTRACT_CALL_FAILED,
-        'Failed to get 24-hour volume',
-        error
-      );
-    }
+  async getVolume24h(): Promise<number | null> {
+    return null;
   }
 
   /**
@@ -303,20 +262,36 @@ export class PoolServiceImpl implements PoolService {
   }
 
   /**
-   * Get pool key for LUKAS/USDC pair
+   * Get pool key for LUKAS/USDC pair.
+   *
+   * NOTE: unlike real Uniswap V4, this does NOT sort currency0/currency1.
+   * The deployed pool was initialized with currency0 = LUKAS, currency1 =
+   * USDC, unsorted (see script/InitializeLukasPoolCorrect.s.sol). The poolId
+   * is a hash of this exact struct, so we must mirror that exact order or
+   * getPoolId() below will compute the wrong id and every read will 404.
    */
-  private getPoolKey(): any {
-    // Sort tokens to get consistent pool key
-    const [token0, token1] = this.lukasTokenAddress.toLowerCase() < this.usdcAddress.toLowerCase()
-      ? [this.lukasTokenAddress, this.usdcAddress]
-      : [this.usdcAddress, this.lukasTokenAddress];
-
+  private getPoolKey(): { currency0: string; currency1: string; fee: number; tickSpacing: number; hooks: string } {
     return {
-      currency0: token0,
-      currency1: token1,
+      currency0: this.lukasTokenAddress,
+      currency1: this.usdcAddress,
       fee: 3000, // 0.3% fee tier
       tickSpacing: 60,
-      hooks: '0x0000000000000000000000000000000000000000', // No hooks
+      hooks: ZeroAddress, // No hooks
     };
+  }
+
+  /**
+   * Compute the pool's id exactly as PoolIdLibrary.toId() does on-chain:
+   * keccak256(abi.encode(currency0, currency1, fee, tickSpacing, hooks)).
+   * MinimalPoolManager has no getPoolId() view function, so this has to be
+   * derived client-side rather than queried.
+   */
+  private getPoolId(): string {
+    const key = this.getPoolKey();
+    const encoded = AbiCoder.defaultAbiCoder().encode(
+      ['address', 'address', 'uint24', 'int24', 'address'],
+      [key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks]
+    );
+    return keccak256(encoded);
   }
 }

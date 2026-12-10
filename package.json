@@ -1,6 +1,6 @@
 {
   "name": "lukas-latam-monorepo",
-  "version": "0.2.45",
+  "version": "0.2.46",
   "private": true,
   "workspaces": [
     "apps/web",
@@ -9,7 +9,7 @@
     "packages/legal-content"
   ],
   "engines": {
-    "node": "22.18.0"
+    "node": "24.21.0"
   },
   "scripts": {
     "dev": "npm run dev --workspace=apps/web",

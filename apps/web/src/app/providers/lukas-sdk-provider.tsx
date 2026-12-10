@@ -114,8 +114,12 @@ async function loadContractsFromDeployments(chainId: number): Promise<Partial<Re
       latAmBasketIndex: normalizeAddress(contracts.LatAmBasketIndex?.address),
       lukasHook: normalizeAddress(contracts.LukasHook?.address),
       usdc: normalizeAddress(contracts.USDC?.address),
+      // "LukasUSDCPool" in deployments.json is the deployed MinimalPoolManager
+      // instance - this was previously missing here, which silently broke
+      // every pool-service contract call (price/tick/volume/transactions).
+      poolManager: normalizeAddress(contracts.LukasUSDCPool?.address),
     };
-    
+
     console.log(`Loaded contracts from deployments.json for chain ${chainId}:`, addresses);
     return addresses;
   } catch (e) {
@@ -151,8 +155,9 @@ function getContractAddresses(chainId: number) {
       latAmBasketIndex: normalizeAddress(selectedContracts.LatAmBasketIndex?.address),
       lukasHook: normalizeAddress(selectedContracts.LukasHook?.address),
       usdc: normalizeAddress(selectedContracts.USDC?.address),
+      poolManager: normalizeAddress(selectedContracts.LukasUSDCPool?.address),
     };
-    
+
     console.log(`Loaded contracts for chain ${chainId}:`, addresses);
     return addresses;
   } catch (e) {
@@ -168,6 +173,7 @@ function getZeroAddresses() {
     latAmBasketIndex: '0x0000000000000000000000000000000000000000',
     lukasHook: '0x0000000000000000000000000000000000000000',
     usdc: '0x0000000000000000000000000000000000000000',
+    poolManager: '0x0000000000000000000000000000000000000000',
   };
 }
 
