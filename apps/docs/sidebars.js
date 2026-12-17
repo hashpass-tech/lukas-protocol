@@ -34,7 +34,13 @@ const sidebars = {
     {
       type: 'category',
       label: 'Smart Contracts',
-      items: ['contracts/overview', 'contracts/deployment', 'contracts/deployments'],
+      items: [
+        'contracts/overview',
+        'contracts/deployment',
+        'contracts/deployments',
+        'contracts/sepolia-peso-pools',
+        'contracts/hook-upgradeability-and-rebalancing',
+      ],
     },
     {
       type: 'category',
@@ -53,6 +59,11 @@ const sidebars = {
       type: 'category',
       label: 'Legal',
       items: ['legal/terms', 'legal/privacy'],
+    },
+    {
+      type: 'category',
+      label: 'Docs Maintenance',
+      items: ['project/maintaining-docs-site'],
     },
   ],
 };

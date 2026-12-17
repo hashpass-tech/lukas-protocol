@@ -14,8 +14,11 @@ import {ImmutableState} from "../base/ImmutableState.sol";
 abstract contract BaseHook is IHooks, ImmutableState {
     error HookNotImplemented();
 
-    constructor(IPoolManager _manager) ImmutableState(_manager) {
-        validateHookAddress(this);
+    constructor(IPoolManager _manager, bool validateDeploymentAddress) ImmutableState(_manager) {
+        // The implementation address is not the hook address when this logic is
+        // reached through a proxy. Proxy deployments validate the final proxy
+        // address in their factory after CREATE2 deployment.
+        if (validateDeploymentAddress) validateHookAddress(this);
     }
 
     /// @notice Returns a struct of permissions to signal which hook functions are to be implemented
@@ -85,11 +88,12 @@ abstract contract BaseHook is IHooks, ImmutableState {
         return _beforeRemoveLiquidity(sender, key, params, hookData);
     }
 
-    function _beforeRemoveLiquidity(address, PoolKey calldata, IPoolManager.ModifyLiquidityParams calldata, bytes calldata)
-        internal
-        virtual
-        returns (bytes4)
-    {
+    function _beforeRemoveLiquidity(
+        address,
+        PoolKey calldata,
+        IPoolManager.ModifyLiquidityParams calldata,
+        bytes calldata
+    ) internal virtual returns (bytes4) {
         revert HookNotImplemented();
     }
 
@@ -105,11 +109,14 @@ abstract contract BaseHook is IHooks, ImmutableState {
         return _afterAddLiquidity(sender, key, params, delta, feesAccrued, hookData);
     }
 
-    function _afterAddLiquidity(address, PoolKey calldata, IPoolManager.ModifyLiquidityParams calldata, BalanceDelta, BalanceDelta, bytes calldata)
-        internal
-        virtual
-        returns (bytes4, BalanceDelta)
-    {
+    function _afterAddLiquidity(
+        address,
+        PoolKey calldata,
+        IPoolManager.ModifyLiquidityParams calldata,
+        BalanceDelta,
+        BalanceDelta,
+        bytes calldata
+    ) internal virtual returns (bytes4, BalanceDelta) {
         revert HookNotImplemented();
     }
 
@@ -125,11 +132,14 @@ abstract contract BaseHook is IHooks, ImmutableState {
         return _afterRemoveLiquidity(sender, key, params, delta, feesAccrued, hookData);
     }
 
-    function _afterRemoveLiquidity(address, PoolKey calldata, IPoolManager.ModifyLiquidityParams calldata, BalanceDelta, BalanceDelta, bytes calldata)
-        internal
-        virtual
-        returns (bytes4, BalanceDelta)
-    {
+    function _afterRemoveLiquidity(
+        address,
+        PoolKey calldata,
+        IPoolManager.ModifyLiquidityParams calldata,
+        BalanceDelta,
+        BalanceDelta,
+        bytes calldata
+    ) internal virtual returns (bytes4, BalanceDelta) {
         revert HookNotImplemented();
     }
 

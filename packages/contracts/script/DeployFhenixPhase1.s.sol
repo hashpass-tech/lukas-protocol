@@ -18,7 +18,7 @@ import "../src/fhenix/proxy/EncryptedParameterProxy.sol";
  * Usage:
  *   forge script script/DeployFhenixPhase1.s.sol:DeployFhenixPhase1 \
  *     --rpc-url <RPC_URL> \
- *     --private-key <PRIVATE_KEY> \
+ *     --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
  *     --broadcast
  */
 contract DeployFhenixPhase1 is Script {

@@ -32,6 +32,9 @@ interface IStabilizerVault {
      */
     function stabilizeBuyback(uint256 amount) external;
 
+    /** @notice Release bounded USDC treasury collateral to an authorized executor. */
+    function releaseCollateral(address token, address recipient, uint256 amount) external;
+
     /**
      * @notice Add liquidity to the LUKAS/USDC pool
      * @param lukasAmount Amount of LUKAS to add

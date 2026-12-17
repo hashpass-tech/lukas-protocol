@@ -555,7 +555,7 @@ Always validate before sending transactions:
 ```typescript
 // Check balance
 const balance = await contractManager.getBalance(userAddress);
-if (balance.lt(amount)) {
+if (BigInt(balance) < BigInt(amount)) {
   throw new Error('Insufficient balance');
 }
 

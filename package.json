@@ -1,6 +1,6 @@
 {
   "name": "lukas-latam-monorepo",
-  "version": "0.2.46",
+  "version": "0.2.48",
   "private": true,
   "workspaces": [
     "apps/web",
@@ -14,8 +14,11 @@
   "scripts": {
     "dev": "npm run dev --workspace=apps/web",
     "dev:web": "PORT=3000 pnpm --filter web dev",
-    "dev:docs": "PORT=3001 pnpm --filter docs dev",
+    "dev:docs": "PORT=${PORT:-3001} pnpm --filter docs dev",
+    "dev:docs:es": "PORT=${PORT:-3001} pnpm --filter docs dev:es",
+    "dev:docs:pt": "PORT=${PORT:-3001} pnpm --filter docs dev:pt",
     "dev:all": "(PORT=3000 pnpm --filter web dev) & (PORT=3001 pnpm --filter docs dev) & wait",
+    "docs:translations:check": "node scripts/sync-legal-content.js && node scripts/check-doc-translations.js",
     "sync:legal": "node scripts/sync-legal-content.js",
     "build": "npm run build --workspace=apps/web",
     "start": "npm run start --workspace=apps/web",
@@ -23,6 +26,8 @@
     "version:minor": "node scripts/version.js minor",
     "version:major": "node scripts/version.js major",
     "version:current": "node scripts/version.js",
+    "version:sync": "versioning sync && node scripts/sync-release-metadata.js",
+    "version:check": "versioning validate && node scripts/check-release-metadata.js",
     "sync-deployments": "node scripts/sync-deployments.js",
     "archive:docs": "bash scripts/archive-old-docs.sh",
     "cleanup": "npm run archive:docs",

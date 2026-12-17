@@ -26,13 +26,12 @@ contract TestSwap is Script {
     int24 constant TICK_SPACING = 60;
 
     function run() public {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        address deployer = vm.addr(deployerPrivateKey);
+        address deployer = vm.envAddress("DEPLOYER_ADDRESS");
 
         console.log("Testing swap on LUKAS/USDC pool");
         console.log("Deployer:", deployer);
 
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast();
 
         // Create pool key
         PoolKey memory key = PoolKey({
@@ -89,12 +88,11 @@ contract TestSwap is Script {
      * @notice Test reverse swap: LUKAS → USDC
      */
     function testReverseSwap() public {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        address deployer = vm.addr(deployerPrivateKey);
+        address deployer = vm.envAddress("DEPLOYER_ADDRESS");
 
         console.log("Testing reverse swap: LUKAS -> USDC");
 
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast();
 
         PoolKey memory key = PoolKey({
             currency0: Currency.wrap(LUKAS_TOKEN),

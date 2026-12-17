@@ -8,6 +8,9 @@ libs = [
 ]
 solc_version = "0.8.26"
 evm_version = "cancun"
+optimizer = true
+optimizer_runs = 1
+via_ir = true
 ffi = true
 fs_permissions = [{ access = "read-write", path = "./" }]
 

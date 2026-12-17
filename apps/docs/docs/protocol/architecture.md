@@ -4,7 +4,26 @@ sidebar_position: 3
 
 # Technical Architecture
 
-Deep dive into the LUKAS Protocol technical implementation.
+Deep dive into the LUKAS Protocol technical implementation. The data-source diagram below describes the intended external-feed architecture; the current Sepolia baseline instead uses project-owned synthetic AMM feeds.
+
+## Current hook and rebalancing implementation
+
+The flow implemented in the current source uses a different boundary from the older mint/burn diagrams later on this page:
+
+```mermaid
+flowchart LR
+  P[Uniswap v4 LUKAS/USDC pool] --> H[UUPS hook proxy]
+  H --> S[Tick TWAP and deviation signal]
+  S --> K[Authorized keeper]
+  K --> E[Paused-by-default bounded executor]
+  E --> P
+  B[LatAmBasketIndex] --> H
+  B --> E
+```
+
+The hook validates the LUKAS/USDC pair, records tick observations, and emits deviation and rebalance signals. The executor checks fresh basket feeds, a mature TWAP, deviation, token input caps, cooldown, and minimum output, then makes an exact-input PoolManager swap. Above reference, it calls `StabilizerVault` to mint bounded LUKAS and returns USDC proceeds; below reference, it draws bounded USDC, buys LUKAS, and calls the vault to burn it. The executor starts paused and requires owner configuration before use.
+
+Four Foundry integration tests pass locally against the vendored PoolManager, including proxy upgrade/state preservation, both rebalance directions, and inverse token ordering. The UUPS hook, executor, and LUKAS/USDC pool have not been deployed on Sepolia. The diagrams below that show automatic vault actions describe an earlier conceptual design, not the current implementation. See [hook upgradeability and rebalancing](../contracts/hook-upgradeability-and-rebalancing).
 
 ## System Overview
 
@@ -86,7 +105,7 @@ interface ILukasToken {
 
 ### LatAmBasketIndex (Oracle)
 
-Aggregates currency prices and calculates fair value:
+Aggregates configured currency feeds and calculates fair value. On Sepolia, the current test basket reads project-owned `SyntheticPesoAMM` feeds seeded from public Sera test tokens; the pool reserve ratios provide controlled fixture prices, not independent FX values:
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -416,27 +435,42 @@ The protocol is designed for future upgradability:
 
 ## Current Deployments
 
+The tables below are historical repository deployment records, not live-chain verification. Several entries describe the older simplified contracts, and the Amoy vault row previously shown as deployed is not present in the deployment registry. The new Sepolia basket, hook proxy, executor, and LUKAS/USDC pool have separate deployment gates; verify every address against the live chain before using it. See [contract deployment status](../contracts/deployment).
+
 ### Polygon Amoy Testnet (Chain ID: 80002)
 
-| Contract | Address | Version |
-|----------|---------|---------|
-| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | 1.0.0 |
-| LatAmBasketIndex | `0x1Dccf1fB82946a293E03036e85edc2139cba1541` | 1.1.0 |
-| StabilizerVault | `0x5c5bc89db3f3e3e3e3e3e3e3e3e3e3e3e3e3e3e3` | 1.0.0 |
-| LukasHook | `0x5b73C5498c1E3b4dbA84de0F1833c4a029d90519` | 1.0.0-simplified |
-| USDC | `0x41e94eb019c0762f9bfcf9fb1e58725bfb0e7582` | external |
-| LUKAS/USDC Pool | `0x48411eFDE2D053B2Fa9456d91dad8a9BE7a1574E` | 1.0.0 |
+| Contract | Recorded address | Version | Record status |
+|----------|-----------------|---------|---------------|
+| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | 1.0.0 | Historical registry entry; live state unverified |
+| LatAmBasketIndex | `0x1Dccf1fB82946a293E03036e85edc2139cba1541` | 1.1.0 | Historical registry entry; live state unverified |
+| StabilizerVault | Not recorded | — | Deployment registry says not deployed |
+| LukasHook | `0x5b73C5498c1E3b4dbA84de0F1833c4a029d90519` | 1.0.0-simplified | Historical simplified-hook entry; live state unverified |
+| USDC | `0x41e94eb019c0762f9bfcf9fb1e58725bfb0e7582` | external | External token address record; not revalidated |
+| LUKAS/USDC Pool | `0x48411eFDE2D053B2Fa9456d91dad8a9BE7a1574E` | 1.0.0 | Historical pool record; live state unverified |
 
 ### Sepolia Testnet (Chain ID: 11155111)
 
-| Contract | Address | Version |
-|----------|---------|---------|
-| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | 1.0.0 |
-| LatAmBasketIndex | `0x46D240633d70AB16654e0053D05B24Dfb3284A71` | 1.1.0 |
-| StabilizerVault | `0x64540D50CD37BC94C2ED77766Cc86C4D6C3ec9cE` | 1.0.0 |
-| LukasHook | `0xB6EAA80E5446895a6d7136e90c97821550e51805` | 1.0.0-simplified |
-| USDC | `0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238` | external |
-| UniswapV4 PoolManager | `0x8C4BcBE6b9eF47855f97E675296FA3F6fafa5F1A` | external |
+| Contract | Recorded address | Version | Record status |
+|----------|-----------------|---------|---------------|
+| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | 1.0.0 | Historical registry entry; live state unverified |
+| LatAmBasketIndex (legacy mock feeds) | `0x46D240633d70AB16654e0053D05B24Dfb3284A71` | legacy | Historical registry entry; live state unverified |
+| StabilizerVault | `0x64540D50CD37BC94C2ED77766Cc86C4D6C3ec9cE` | 1.0.0 | Historical registry entry; live state unverified |
+| LukasHook | `0xB6EAA80E5446895a6d7136e90c97821550e51805` | 1.0.0-simplified | Historical simplified-hook entry; live state unverified |
+| USDC | `0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238` | external | External token address record; not revalidated |
+| UniswapV4 PoolManager | `0x8C4BcBE6b9eF47855f97E675296FA3F6fafa5F1A` | external | External address record; not revalidated |
+
+### Current Sepolia public-token price-reference baseline
+
+| Contract | Address | Repository record |
+|----------|---------|-------------------|
+| LatAmBasketIndex | `0x1dafD4acd3955c9919a6Ef37a9bc64B6d93dAad0` | Basket recorded; finalization pending and live state unverified |
+| SyntheticPesoAMM_ARS (ARST) | `0xDbb16b66eeFAEB06e061232fb0F47A125ccbCa07` | Pool record: 200 ARST / 0.2 Sera USDC; live state unverified |
+| SyntheticPesoAMM_BRL (BRZ) | `0x27226824A9C315E0e35080D939033ABF952B595A` | Pool record: 200 BRZ / 40 Sera USDC; live state unverified |
+| SyntheticPesoAMM_COP (COPM) | `0xD42dF04Dd62cF25f2f08b927720557175fBC8Aec` | Pool record: 200 COPM / 0.05 Sera USDC; live state unverified |
+| SyntheticPesoAMM_CLP (CHLT) | `0xFFD5fE37d36b9D01425aE4E29b04623ed75b7cb` | Pool record: 200 CHLT / 0.22 Sera USDC; live state unverified |
+| SyntheticPesoAMM_MXN (MXNB) | `0x0440520bbC4C5cAf3B98505E7a3393b0EaC333CE` | Pool record: 200 MXNB / 11.6 Sera USDC; live state unverified |
+
+The base-token addresses and full transaction record are in [Sepolia Peso Reference Pools](../contracts/sepolia-peso-pools).
 
 ## Block Explorers
 

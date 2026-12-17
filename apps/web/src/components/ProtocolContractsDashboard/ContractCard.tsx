@@ -27,16 +27,17 @@ export default function ContractCard({ contract, onClick, compact = false }: Con
 
   if (compact) {
     return (
-      <div
+      <button
+        type="button"
         onClick={onClick}
-        className="group bg-card border border-border rounded-lg p-4 hover:border-primary hover:shadow-lg hover:shadow-primary/20 transition-all cursor-pointer"
+        className="group w-full h-full text-left bg-card border border-border rounded-lg p-4 hover:border-primary hover:shadow-lg hover:shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
+            <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors truncate">
               {contract.name}
             </h3>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="mt-1 text-xs text-muted-foreground truncate">
               {contract.category}
             </p>
           </div>
@@ -44,17 +45,30 @@ export default function ContractCard({ contract, onClick, compact = false }: Con
             <span className={`px-2 py-0.5 rounded text-xs font-medium border ${statusColor}`}>
               {contract.state.status}
             </span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-all" />
           </div>
         </div>
-      </div>
+        <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground space-y-1.5">
+          <p className="font-mono truncate">{contract.deployment.address ? `Address · ${contract.deployment.address}` : 'Not deployed'}</p>
+          {contract.marketReference && (
+            <>
+              <p className="truncate">{contract.marketReference.currency} basket weight · {(contract.marketReference.basketWeightBps / 100).toFixed(2)}%</p>
+              <p className="font-mono truncate">Reference AMM · {contract.marketReference.ammAddress}</p>
+            </>
+          )}
+        </div>
+        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+          <span className="capitalize">{contract.deployment.network} · {contract.state.version}</span>
+          <span className="inline-flex items-center gap-1 text-primary">Open details <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" /></span>
+        </div>
+      </button>
     );
   }
 
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      className="group bg-card border border-border rounded-lg p-6 hover:border-primary hover:shadow-lg hover:shadow-primary/20 transition-all cursor-pointer"
+      className="group w-full h-full text-left bg-card border border-border rounded-lg p-6 hover:border-primary hover:shadow-lg hover:shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3 mb-4">
@@ -75,8 +89,22 @@ export default function ContractCard({ contract, onClick, compact = false }: Con
       {/* Address */}
       <div className="mb-4 p-3 bg-muted rounded border border-border">
         <p className="text-xs text-muted-foreground mb-1">Address</p>
-        <p className="text-xs font-mono text-foreground/80 truncate">{contract.deployment.address}</p>
+        <p className="text-xs font-mono text-foreground/80 truncate">{contract.deployment.address ?? 'Not deployed to this network'}</p>
       </div>
+
+      {contract.marketReference && (
+        <div className="mb-4 rounded border border-primary/20 bg-primary/5 p-3">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-foreground">{contract.marketReference.currency} reference market</p>
+            <span className="text-xs text-muted-foreground">{(contract.marketReference.basketWeightBps / 100).toFixed(2)}% basket weight</span>
+          </div>
+          <p className="text-xs text-muted-foreground">AMM / price feed</p>
+          <p className="font-mono text-xs text-foreground/80 truncate">{contract.marketReference.ammAddress}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Quote token</p>
+          <p className="font-mono text-xs text-foreground/80 truncate">{contract.marketReference.quoteTokenAddress}</p>
+          <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Synthetic test reference · {contract.marketReference.recordStatus}</p>
+        </div>
+      )}
 
       {/* Info Grid */}
       <div className="grid grid-cols-2 gap-3 mb-4 text-xs">
@@ -99,6 +127,6 @@ export default function ContractCard({ contract, onClick, compact = false }: Con
         </div>
         <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
       </div>
-    </div>
+    </button>
   );
 }

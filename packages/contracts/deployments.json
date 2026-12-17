@@ -1,5 +1,99 @@
 {
   "networks": {
+    "137": {
+      "name": "Polygon Mainnet",
+      "chainId": 137,
+      "rpcUrl": "https://polygon-rpc.com",
+      "blockExplorer": "https://polygonscan.com",
+      "contracts": {
+        "stable": {
+          "LukasToken": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "StabilizerVault": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "LatAmBasketIndex": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "LukasHook": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "USDC": {
+            "address": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+            "deployedAt": null,
+            "deployer": null,
+            "version": "external",
+            "verified": true,
+            "status": "stable",
+            "note": "Official USDC on Polygon"
+          }
+        },
+        "testing": {
+          "LukasToken": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0-test",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "StabilizerVault": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0-test",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "LatAmBasketIndex": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0-test",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "LukasHook": {
+            "address": null,
+            "deployedAt": null,
+            "deployer": null,
+            "version": "1.0.0-test",
+            "verified": false,
+            "status": "not-deployed"
+          },
+          "USDC": {
+            "address": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+            "deployedAt": null,
+            "deployer": null,
+            "version": "external",
+            "verified": true,
+            "status": "stable",
+            "note": "Official USDC on Polygon"
+          }
+        }
+      }
+    },
     "80002": {
       "name": "Polygon Amoy Testnet",
       "chainId": 80002,
@@ -177,11 +271,18 @@
             "note": "Circle's official Sepolia USDC"
           },
           "UniswapV4PoolManager": {
-            "address": "0x8C4BcBE6b9eF47855f97E675296FA3F6fafa5F1A",
+            "address": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
             "version": "external",
-            "verified": true,
-            "status": "stable",
-            "note": "Official Uniswap V4 PoolManager on Sepolia"
+            "verified": false,
+            "status": "testing",
+            "note": "Current Sepolia PoolManager listed in Uniswap official deployment docs; live bytecode verification is pending because the workspace RPC could not resolve."
+          },
+          "UniswapV4PoolManagerLegacy": {
+            "address": "0x8C4BcBE6b9eF47855f97E675296FA3F6fafa5F1A",
+            "version": "external-legacy-record",
+            "verified": false,
+            "status": "legacy",
+            "note": "Previous repository reference; superseded by the current official Uniswap Sepolia deployment record and not live-verified."
           }
         },
         "testing": {
@@ -194,12 +295,14 @@
             "status": "not-deployed"
           },
           "LatAmBasketIndex": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0-test",
+            "address": "0x1dafD4acd3955c9919a6Ef37a9bc64B6d93dAad0",
+            "deployedAt": "2026-12-17T02:51:36.000Z",
+            "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+            "version": "0.2.46-test",
             "verified": false,
-            "status": "not-deployed"
+            "status": "awaiting-finalization",
+            "transactionHash": "0x1a880e5eeda7edb1e0acc68f94c4957f08cbe203af84eba0d5ddb453d09bdd20",
+            "note": "Public-token LPI test basket; all five feeds passed the finalization simulation after TWAP maturity. Basket is not finalized onchain."
           },
           "StabilizerVault": {
             "address": null,
@@ -223,105 +326,141 @@
             "verified": true,
             "status": "stable",
             "note": "Circle's official Sepolia USDC"
-          }
-        }
-      }
-    },
-    "137": {
-      "name": "Polygon Mainnet",
-      "chainId": 137,
-      "rpcUrl": "https://polygon-rpc.com",
-      "blockExplorer": "https://polygonscan.com",
-      "contracts": {
-        "stable": {
-          "LukasToken": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0",
-            "verified": false,
-            "status": "not-deployed"
           },
-          "StabilizerVault": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0",
+          "SyntheticPesoAMM_ARS": {
+            "address": "0xDbb16b66eeFAEB06e061232fb0F47A125ccbCa07",
+            "deployedAt": "2026-12-17T02:51:48.000Z",
+            "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+            "version": "0.2.46-test",
             "verified": false,
-            "status": "not-deployed"
+            "status": "awaiting-finalization",
+            "transactionHash": "0xe2aee0629e2002e23b831ca77e25612bf2db2d0c45639cdd6046f81a9741ded7",
+            "configuration": {
+              "currency": "ARS",
+              "baseToken": "0x8e461d96b83e54fe02cf76b792664e3b799e36da",
+              "baseSymbol": "ARST",
+              "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+              "seedBase": "100",
+              "seedQuote": "0.1",
+              "seedPriceUsd": "0.001",
+              "basketFeed": "0xDbb16b66eeFAEB06e061232fb0F47A125ccbCa07",
+              "initialReserveBase": "100",
+              "initialReserveQuote": "0.1",
+              "liquidityTopUpBase": "100",
+              "liquidityTopUpQuote": "0.1",
+              "currentReserveBase": "200",
+              "currentReserveQuote": "0.2",
+              "lastLiquidityTopUpTransaction": "0x27434050138388552d72eb56990a0e5da88d5725cc83f275bb1446e660b1ea3d"
+            }
           },
-          "LatAmBasketIndex": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0",
+          "SyntheticPesoAMM_BRL": {
+            "address": "0x27226824A9C315E0e35080D939033ABF952B595A",
+            "deployedAt": "2026-12-17T02:56:48.000Z",
+            "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+            "version": "0.2.46-test",
             "verified": false,
-            "status": "not-deployed"
+            "status": "awaiting-finalization",
+            "transactionHash": "0x31f3fd219010376704ce6df58cb42b84c21d8e620e5ca6de3c9e2e03666463ea",
+            "configuration": {
+              "currency": "BRL",
+              "baseToken": "0x3ce0ff0c1d7f38de7b7a2a63a1e0d750ff42478b",
+              "baseSymbol": "BRZ",
+              "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+              "seedBase": "100",
+              "seedQuote": "20",
+              "seedPriceUsd": "0.20",
+              "basketFeed": "0x27226824A9C315E0e35080D939033ABF952B595A",
+              "initialReserveBase": "100",
+              "initialReserveQuote": "20",
+              "liquidityTopUpBase": "100",
+              "liquidityTopUpQuote": "20",
+              "currentReserveBase": "200",
+              "currentReserveQuote": "40",
+              "lastLiquidityTopUpTransaction": "0x678934e6af75dcc902447d0e2884d193369b4ca9c07507b1ce63a7bb7d6e67a1"
+            }
           },
-          "LukasHook": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0",
+          "SyntheticPesoAMM_COP": {
+            "address": "0xD42dF04Dd62cF25f2f08b927720557175fBC8Aec",
+            "deployedAt": "2026-12-17T02:58:12.000Z",
+            "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+            "version": "0.2.46-test",
             "verified": false,
-            "status": "not-deployed"
+            "status": "awaiting-finalization",
+            "transactionHash": "0x4971c53649918a9914be54a08d5a0ff5b4cdcfc89ab1ebad8d21c8b6d9f41508",
+            "configuration": {
+              "currency": "COP",
+              "baseToken": "0x8711ca3e7dbb1e67445cb7e7c4ddc474476a8be0",
+              "baseSymbol": "COPM",
+              "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+              "seedBase": "100",
+              "seedQuote": "0.025",
+              "seedPriceUsd": "0.00025",
+              "basketFeed": "0xD42dF04Dd62cF25f2f08b927720557175fBC8Aec",
+              "initialReserveBase": "100",
+              "initialReserveQuote": "0.025",
+              "liquidityTopUpBase": "100",
+              "liquidityTopUpQuote": "0.025",
+              "currentReserveBase": "200",
+              "currentReserveQuote": "0.05",
+              "lastLiquidityTopUpTransaction": "0xc99f97e1dca4ce3ecb207229025c9b723696d652b422c618cd92ed9bd138a553"
+            }
           },
-          "USDC": {
-            "address": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
-            "deployedAt": null,
-            "deployer": null,
-            "version": "external",
-            "verified": true,
-            "status": "stable",
-            "note": "Official USDC on Polygon"
-          }
-        },
-        "testing": {
-          "LukasToken": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0-test",
+          "SyntheticPesoAMM_CLP": {
+            "address": "0xFFD5fE37d36b9D01425aE4E29b04623ed75b7cb",
+            "deployedAt": "2026-12-17T02:59:12.000Z",
+            "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+            "version": "0.2.46-test",
             "verified": false,
-            "status": "not-deployed"
+            "status": "awaiting-finalization",
+            "transactionHash": "0xbf7091537f551c7d76e3d72e830fa5ef012918494cf75f7173c925ff9bf581c7",
+            "configuration": {
+              "currency": "CLP",
+              "baseToken": "0xb7f36ae290dd1e24add6ee916115179818a5c062",
+              "baseSymbol": "CHLT",
+              "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+              "seedBase": "100",
+              "seedQuote": "0.11",
+              "seedPriceUsd": "0.0011",
+              "basketFeed": "0xFFD5fE37d36b9D01425aE4E29b04623ed75b7cb",
+              "initialReserveBase": "100",
+              "initialReserveQuote": "0.11",
+              "liquidityTopUpBase": "100",
+              "liquidityTopUpQuote": "0.11",
+              "currentReserveBase": "200",
+              "currentReserveQuote": "0.22",
+              "lastLiquidityTopUpTransaction": "0x84c05e7d5d935ed46e870eaa645cc8f2199f884e2f36a71e9da3c77f621d4d0a"
+            }
           },
-          "StabilizerVault": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0-test",
+          "SyntheticPesoAMM_MXN": {
+            "address": "0x0440520bbC4C5cAf3B98505E7a3393b0EaC333CE",
+            "deployedAt": "2026-12-17T03:00:24.000Z",
+            "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+            "version": "0.2.46-test",
             "verified": false,
-            "status": "not-deployed"
-          },
-          "LatAmBasketIndex": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0-test",
-            "verified": false,
-            "status": "not-deployed"
-          },
-          "LukasHook": {
-            "address": null,
-            "deployedAt": null,
-            "deployer": null,
-            "version": "1.0.0-test",
-            "verified": false,
-            "status": "not-deployed"
-          },
-          "USDC": {
-            "address": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
-            "deployedAt": null,
-            "deployer": null,
-            "version": "external",
-            "verified": true,
-            "status": "stable",
-            "note": "Official USDC on Polygon"
+            "status": "awaiting-finalization",
+            "transactionHash": "0xe7d15db7fecc2fc5a3c3eca3de4a3d76b0d4fba0dc445aad00016988c6b918cf",
+            "configuration": {
+              "currency": "MXN",
+              "baseToken": "0x19ef1b6a3b58d162f8fa1f13bf7cf6ac68208335",
+              "baseSymbol": "MXNB",
+              "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+              "seedBase": "100",
+              "seedQuote": "5.8",
+              "seedPriceUsd": "0.058",
+              "basketFeed": "0x0440520bbC4C5cAf3B98505E7a3393b0EaC333CE",
+              "initialReserveBase": "100",
+              "initialReserveQuote": "5.8",
+              "liquidityTopUpBase": "100",
+              "liquidityTopUpQuote": "5.8",
+              "currentReserveBase": "200",
+              "currentReserveQuote": "11.6",
+              "lastLiquidityTopUpTransaction": "0x4b4112b517494912d55832b6e11f3de5916c5a18bde3cab5a475095ce7fbe100"
+            }
           }
         }
       }
     }
   },
-  "lastUpdated": "2025-12-19T00:00:00.000Z",
+  "lastUpdated": "2026-12-17T03:31:24.000Z",
   "version": "1.0.0"
 }

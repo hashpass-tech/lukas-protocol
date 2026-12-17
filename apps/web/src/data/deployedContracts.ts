@@ -4,6 +4,76 @@
  */
 
 import { Contract, ContractRegistry } from '@/types/contracts';
+import sepoliaPesoPoolRecord from '../../../../packages/contracts/deployments/sepolia-peso-pools.json';
+
+const whitepaperBasketWeightsBps: Record<string, number> = {
+  BRL: 4_000,
+  MXN: 3_000,
+  COP: 1_500,
+  CLP: 1_000,
+  ARS: 500,
+};
+
+const sepoliaPesoTokenContracts: Contract[] = sepoliaPesoPoolRecord.pools.map((pool) => {
+  const deploymentReceipt = sepoliaPesoPoolRecord.transactions.find(
+    (transaction) => transaction.stage === `deploy-${pool.currency}-AMM`
+  );
+
+  return {
+    id: `sepolia-${pool.currency.toLowerCase()}-token`,
+    name: pool.token,
+    category: 'Token',
+    description: `${pool.currency} synthetic test token used by the project-owned peso reference AMM. It has no FX backing.`,
+    deployment: {
+      address: pool.tokenAddress,
+      block: deploymentReceipt?.blockNumber ?? 0,
+      network: 'sepolia',
+      timestamp: sepoliaPesoPoolRecord.createdAt,
+      deployer: sepoliaPesoPoolRecord.deployer,
+      transactionHash: deploymentReceipt?.hash,
+    },
+    marketReference: {
+      currency: pool.currency,
+      tokenSymbol: pool.token,
+      ammAddress: pool.address,
+      quoteTokenAddress: pool.quoteToken,
+      feedAddress: pool.feedAddress,
+      basketWeightBps: whitepaperBasketWeightsBps[pool.currency],
+      recordStatus: sepoliaPesoPoolRecord.status,
+      recordUpdatedAt: sepoliaPesoPoolRecord.updatedAt,
+    },
+    state: {
+      status: 'testing',
+      version: 'synthetic-reference-v1',
+      owner: pool.owner,
+      variables: [
+        {
+          name: 'basketWeightBps',
+          type: 'uint256',
+          value: String(whitepaperBasketWeightsBps[pool.currency]),
+          description: 'Whitepaper composition weight for this currency, in basis points.',
+          visibility: 'public',
+        },
+        {
+          name: 'basketFinalized',
+          type: 'bool',
+          value: String(sepoliaPesoPoolRecord.basketFinalized),
+          description: 'Whether the Sepolia reference basket has been finalized onchain.',
+          visibility: 'public',
+        },
+      ],
+      lastUpdate: sepoliaPesoPoolRecord.updatedAt,
+    },
+    technical: {
+      sourceCode: 'packages/contracts/src/testing/SyntheticPesoToken.sol',
+      size: 0,
+      gasEstimate: 0,
+      interfaces: ['IERC20'],
+      functions: [],
+      errors: [],
+    },
+  };
+});
 
 export const deployedContracts: Contract[] = [
   // Polygon Amoy Contracts - FHENIX Phase 1
@@ -107,7 +177,7 @@ export const deployedContracts: Contract[] = [
       lastUpdate: '2025-12-17T20:10:24.158Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/tokens/LukasToken.sol',
+      sourceCode: 'packages/contracts/src/LukasToken.sol',
       size: 4096,
       gasEstimate: 1200000,
       interfaces: ['IERC20'],
@@ -151,7 +221,7 @@ export const deployedContracts: Contract[] = [
       lastUpdate: '2025-12-18T16:45:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/oracle/LatAmBasketIndex.sol',
+      sourceCode: 'packages/contracts/src/oracles/LatAmBasketIndex.sol',
       size: 4608,
       gasEstimate: 1100000,
       interfaces: ['IOracle'],
@@ -190,7 +260,7 @@ export const deployedContracts: Contract[] = [
       lastUpdate: '2025-12-18T18:30:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/hooks/LukasHook.sol',
+      sourceCode: 'packages/contracts/src/LukasHook.sol',
       size: 3584,
       gasEstimate: 900000,
       interfaces: ['IHook'],
@@ -242,7 +312,7 @@ export const deployedContracts: Contract[] = [
     id: 'lukas-token-sepolia',
     name: 'LukasToken',
     category: 'Token',
-    description: 'LUKAS protocol native token on Sepolia testnet.',
+    description: 'Legacy Sepolia token record. The current non-upgradeable 2.0.0 source requires a new deployment and an explicit migration; this address has not been live-verified for this release.',
     deployment: {
       address: '0x63524b53983960231b7b86CDEdDf050Ceb9263Cb',
       block: 0,
@@ -251,14 +321,14 @@ export const deployedContracts: Contract[] = [
       deployer: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
     },
     state: {
-      status: 'active',
-      version: '1.0.0',
+      status: 'testing',
+      version: '1.0.0 (legacy record)',
       owner: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
       variables: [],
       lastUpdate: '2025-12-19T20:39:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/tokens/LukasToken.sol',
+      sourceCode: 'packages/contracts/src/LukasToken.sol',
       size: 4096,
       gasEstimate: 1200000,
       interfaces: ['IERC20'],
@@ -266,30 +336,47 @@ export const deployedContracts: Contract[] = [
       errors: [],
     },
   },
+  ...sepoliaPesoTokenContracts,
   {
     id: 'lat-am-basket-index-sepolia',
     name: 'LatAmBasketIndex',
     category: 'Oracle',
-    description: 'Oracle contract on Sepolia with mock price feeds for testing.',
+    description: 'Registry-recorded Sepolia basket index connected to five project-owned synthetic peso reference AMMs. Finalization has not been broadcast.',
     deployment: {
-      address: '0x46D240633d70AB16654e0053D05B24Dfb3284A71',
-      block: 0,
+      address: sepoliaPesoPoolRecord.basketIndex.address,
+      block: sepoliaPesoPoolRecord.transactions.find((transaction) => transaction.stage === 'deploy-LatAmBasketIndex')?.blockNumber ?? 0,
       network: 'sepolia',
-      timestamp: '2025-12-19T20:39:00.000Z',
-      deployer: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
+      timestamp: sepoliaPesoPoolRecord.createdAt,
+      deployer: sepoliaPesoPoolRecord.deployer,
+      transactionHash: sepoliaPesoPoolRecord.basketIndex.transaction,
     },
     state: {
-      status: 'active',
-      version: '1.1.0',
-      owner: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
-      variables: [],
-      lastUpdate: '2025-12-19T20:39:00.000Z',
+      status: 'testing',
+      version: 'synthetic-reference-v1',
+      owner: sepoliaPesoPoolRecord.deployer,
+      variables: [
+        {
+          name: 'finalized',
+          type: 'bool',
+          value: String(sepoliaPesoPoolRecord.basketFinalized),
+          description: 'Onchain basket finalization status from the deployment record.',
+          visibility: 'public',
+        },
+        {
+          name: 'simulatedLpiUsd',
+          type: 'uint256',
+          value: String(sepoliaPesoPoolRecord.finalizationSimulation?.lpiPriceUsd ?? 'not simulated'),
+          description: 'Local fork simulation only; this is not a live finalized index value.',
+          visibility: 'public',
+        },
+      ],
+      lastUpdate: sepoliaPesoPoolRecord.updatedAt,
     },
     technical: {
-      sourceCode: 'packages/contracts/src/oracle/LatAmBasketIndex.sol',
+      sourceCode: 'packages/contracts/src/oracles/LatAmBasketIndex.sol',
       size: 4608,
       gasEstimate: 1100000,
-      interfaces: ['IOracle'],
+      interfaces: ['ILatAmBasketIndex', 'IPriceFeed'],
       functions: [],
       errors: [],
     },
@@ -298,7 +385,7 @@ export const deployedContracts: Contract[] = [
     id: 'stabilizer-vault-sepolia',
     name: 'StabilizerVault',
     category: 'Vault',
-    description: 'Stabilizer vault on Sepolia testnet.',
+    description: 'Historical Sepolia vault record. The current source adds bounded collateral release and basket updates; that implementation has not been deployed or live-verified.',
     deployment: {
       address: '0x64540D50CD37BC94C2ED77766Cc86C4D6C3ec9cE',
       block: 0,
@@ -307,14 +394,14 @@ export const deployedContracts: Contract[] = [
       deployer: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
     },
     state: {
-      status: 'active',
-      version: '1.0.0',
+      status: 'testing',
+      version: '1.0.0 (legacy record)',
       owner: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
       variables: [],
       lastUpdate: '2025-12-19T20:39:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/vault/StabilizerVault.sol',
+      sourceCode: 'packages/contracts/src/StabilizerVault.sol',
       size: 5120,
       gasEstimate: 1500000,
       interfaces: ['IStabilizerVault'],
@@ -324,9 +411,9 @@ export const deployedContracts: Contract[] = [
   },
   {
     id: 'lukas-hook-sepolia',
-    name: 'LukasHook',
+    name: 'LukasHook (Legacy Simplified)',
     category: 'Hooks',
-    description: 'Uniswap V4 hook on Sepolia testnet.',
+    description: 'Legacy simplified Sepolia hook. The upgradeable proxy hook and bounded rebalance executor have not been deployed.',
     deployment: {
       address: '0xB6EAA80E5446895a6d7136e90c97821550e51805',
       block: 0,
@@ -335,17 +422,152 @@ export const deployedContracts: Contract[] = [
       deployer: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
     },
     state: {
-      status: 'active',
-      version: '1.0.0-simplified',
+      status: 'testing',
+      version: '1.0.0-simplified (legacy record)',
       owner: '0x4F36DC378d1C78181B3F544a81E8951fb4838ad9',
       variables: [],
       lastUpdate: '2025-12-19T20:39:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/hooks/LukasHook.sol',
+      sourceCode: 'packages/contracts/src/LukasHookSimplified.sol',
       size: 3584,
       gasEstimate: 900000,
       interfaces: ['IHook'],
+      functions: [],
+      errors: [],
+    },
+  },
+  {
+    id: 'lukas-hook-uups-sepolia-source',
+    name: 'LukasHook (UUPS Source)',
+    category: 'Hooks',
+    description: 'Current UUPS hook source with CREATE2 permission-checked proxy deployment. Local tests pass; no proxy deployment is recorded on Sepolia.',
+    deployment: {
+      address: null,
+      block: 0,
+      network: 'sepolia',
+      timestamp: '2026-12-17T00:00:00.000Z',
+      deployer: '0x0000000000000000000000000000000000000000',
+    },
+    state: {
+      status: 'testing',
+      version: '2.0.0-source',
+      variables: [],
+      lastUpdate: '2026-12-17T00:00:00.000Z',
+    },
+    technical: {
+      sourceCode: 'packages/contracts/src/LukasHook.sol',
+      size: 0,
+      gasEstimate: 0,
+      interfaces: ['IHooks', 'UUPSUpgradeable'],
+      functions: [],
+      errors: [],
+    },
+  },
+  {
+    id: 'lukas-rebalance-executor-sepolia-source',
+    name: 'LukasRebalanceExecutor',
+    category: 'Utility',
+    description: 'Bounded keeper executor for the hooked LUKAS/USDC pool. It starts paused, has no enabled operator, and has not been deployed to Sepolia.',
+    deployment: {
+      address: null,
+      block: 0,
+      network: 'sepolia',
+      timestamp: '2026-12-17T00:00:00.000Z',
+      deployer: '0x0000000000000000000000000000000000000000',
+    },
+    state: {
+      status: 'testing',
+      version: '1.0.0-source',
+      variables: [],
+      lastUpdate: '2026-12-17T00:00:00.000Z',
+    },
+    technical: {
+      sourceCode: 'packages/contracts/src/LukasRebalanceExecutor.sol',
+      size: 0,
+      gasEstimate: 0,
+      interfaces: ['IUnlockCallback'],
+      functions: [],
+      errors: [],
+    },
+  },
+  {
+    id: 'lukas-test-liquidity-manager-sepolia-source',
+    name: 'LukasTestLiquidityManager',
+    category: 'Utility',
+    description: 'Owner-controlled testnet-only v4 liquidity position manager. The swap-stack deployment script creates it; it is not intended for production use.',
+    deployment: {
+      address: null,
+      block: 0,
+      network: 'sepolia',
+      timestamp: '2026-12-17T00:00:00.000Z',
+      deployer: '0x0000000000000000000000000000000000000000',
+    },
+    state: {
+      status: 'testing',
+      version: 'testnet-only-source',
+      variables: [],
+      lastUpdate: '2026-12-17T00:00:00.000Z',
+    },
+    technical: {
+      sourceCode: 'packages/contracts/src/testing/LukasTestLiquidityManager.sol',
+      size: 0,
+      gasEstimate: 0,
+      interfaces: ['IUnlockCallback'],
+      functions: [],
+      errors: [],
+    },
+  },
+  {
+    id: 'lukas-usdc-v4-pool-sepolia-source',
+    name: 'LUKAS/USDC v4 Pool',
+    category: 'Protocol',
+    description: 'Planned pool using the current UUPS hook source. Deployment and smoke-test scripts are ready; pool creation, test liquidity, swaps, and live verification are pending.',
+    deployment: {
+      address: null,
+      block: 0,
+      network: 'sepolia',
+      timestamp: '2026-12-17T00:00:00.000Z',
+      deployer: '0x0000000000000000000000000000000000000000',
+    },
+    state: {
+      status: 'testing',
+      version: 'fee-3000-tick-spacing-60',
+      variables: [],
+      lastUpdate: '2026-12-17T00:00:00.000Z',
+    },
+    technical: {
+      sourceCode: 'packages/contracts/script/DeployLukasSwapStack.s.sol',
+      size: 0,
+      gasEstimate: 0,
+      interfaces: ['PoolKey', 'IHooks'],
+      functions: [],
+      errors: [],
+    },
+  },
+  {
+    id: 'uniswap-v4-pool-manager-sepolia-reference',
+    name: 'Uniswap v4 PoolManager',
+    category: 'Protocol',
+    description: 'Current Sepolia PoolManager address listed in Uniswap official deployment docs. Workspace RPC access is unavailable, so live bytecode verification is pending.',
+    deployment: {
+      address: '0xE03A1074c86CFeDd5C142C4F04F1a1536e203543',
+      block: 0,
+      network: 'sepolia',
+      timestamp: '2026-12-17T00:00:00.000Z',
+      deployer: '0x0000000000000000000000000000000000000000',
+    },
+    state: {
+      status: 'testing',
+      version: 'external-reference',
+      variables: [],
+      lastUpdate: '2026-12-17T00:00:00.000Z',
+    },
+    technical: {
+      sourceCode: 'external · Uniswap v4',
+      size: 0,
+      gasEstimate: 0,
+      interfaces: ['IPoolManager'],
       functions: [],
       errors: [],
     },
@@ -371,7 +593,7 @@ export const deployedContracts: Contract[] = [
       lastUpdate: '2026-01-09T00:00:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/tokens/LukasToken.sol',
+      sourceCode: 'packages/contracts/src/LukasToken.sol',
       size: 4096,
       gasEstimate: 1200000,
       interfaces: ['IERC20'],
@@ -415,7 +637,7 @@ export const deployedContracts: Contract[] = [
       lastUpdate: '2026-01-09T00:00:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/vault/StabilizerVault.sol',
+      sourceCode: 'packages/contracts/src/StabilizerVault.sol',
       size: 5120,
       gasEstimate: 1500000,
       interfaces: ['IStabilizerVault'],
@@ -454,7 +676,7 @@ export const deployedContracts: Contract[] = [
       lastUpdate: '2026-01-09T00:00:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/oracle/LatAmBasketIndex.sol',
+      sourceCode: 'packages/contracts/src/oracles/LatAmBasketIndex.sol',
       size: 4608,
       gasEstimate: 1100000,
       interfaces: ['IOracle'],
@@ -493,7 +715,7 @@ export const deployedContracts: Contract[] = [
       lastUpdate: '2026-01-09T00:00:00.000Z',
     },
     technical: {
-      sourceCode: 'packages/contracts/src/hooks/LukasHook.sol',
+      sourceCode: 'packages/contracts/src/LukasHook.sol',
       size: 3584,
       gasEstimate: 900000,
       interfaces: ['IHook'],

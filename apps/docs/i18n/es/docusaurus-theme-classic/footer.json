@@ -1,0 +1,62 @@
+{
+  "link.title.Docs": {
+    "message": "Documentación",
+    "description": "The title of the footer links column with title=Docs in the footer"
+  },
+  "link.title.Community": {
+    "message": "Comunidad",
+    "description": "The title of the footer links column with title=Community in the footer"
+  },
+  "link.title.Integrations": {
+    "message": "Integraciones",
+    "description": "The title of the footer links column with title=Integrations in the footer"
+  },
+  "link.title.Navigation": {
+    "message": "Navegación",
+    "description": "The title of the footer links column with title=Navigation in the footer"
+  },
+  "link.item.label.Getting Started": {
+    "message": "Primeros pasos",
+    "description": "The label of footer link with label=Getting Started linking to docs/intro"
+  },
+  "link.item.label.Protocol": {
+    "message": "Protocolo",
+    "description": "The label of footer link with label=Protocol linking to docs/protocol/overview"
+  },
+  "link.item.label.SDK": {
+    "message": "SDK",
+    "description": "The label of footer link with label=SDK linking to docs/sdk/overview"
+  },
+  "link.item.label.X": {
+    "message": "X",
+    "description": "The label of footer link with label=X linking to https://x.com/Lukas_lat"
+  },
+  "link.item.label.GitHub": {
+    "message": "GitHub",
+    "description": "The label of footer link with label=GitHub linking to https://github.com/hashpass-tech/lukas-protocol"
+  },
+  "link.item.label.Fhenix": {
+    "message": "Fhenix",
+    "description": "The label of footer link with label=Fhenix linking to https://fhenix.io"
+  },
+  "link.item.label.EigenLayer": {
+    "message": "EigenLayer",
+    "description": "The label of footer link with label=EigenLayer linking to https://eigenlayer.xyz"
+  },
+  "link.item.label.Uniswap V4": {
+    "message": "Uniswap V4",
+    "description": "The label of footer link with label=Uniswap V4 linking to https://uniswap.org"
+  },
+  "link.item.label.Chainlink": {
+    "message": "Chainlink",
+    "description": "The label of footer link with label=Chainlink linking to https://chain.link"
+  },
+  "link.item.label.← Back to Home": {
+    "message": "← Volver al inicio",
+    "description": "The label of footer link with label=← Back to Home linking to #"
+  },
+  "copyright": {
+    "message": "\n            <div style=\"display:flex;flex-direction:column;align-items:center;gap:0.25em;\">\n            <span>Derechos de autor © 2026 $LUKAS. Sitio creado con Docusaurus.</span>\n            <span id=\"docs-version\" style=\"font-size:0.95em;opacity:0.7;\">v0.2.46</span>\n          </div>\n          <script>\n            (function() {\n              function setHomeLink() {\n                var link = document.querySelector('.footer-back-main');\n                var hostname = window.location.hostname;\n                var isLocal = hostname === 'localhost' || hostname === '127.0.0.1';\n                try {\n                  if (link) {\n                    link.setAttribute('href', isLocal ? 'http://localhost:3000' : 'https://lukas.lat');\n                    link.removeAttribute('target');\n                  }\n                } catch (e) {}\n\n                // Also ensure the navbar brand points to the correct home\n                try {\n                  var brand = document.querySelector('.navbar__brand');\n                  if (brand) {\n                    brand.setAttribute('href', isLocal ? 'http://localhost:3000' : 'https://lukas.lat');\n                    brand.removeAttribute('target');\n                  }\n                } catch (e) {}\n              }\n              if (document.readyState === 'loading') {\n                document.addEventListener('DOMContentLoaded', setHomeLink);\n              } else {\n                setHomeLink();\n              }\n            })();\n          </script>\n        ",
+    "description": "The footer copyright"
+  }
+}

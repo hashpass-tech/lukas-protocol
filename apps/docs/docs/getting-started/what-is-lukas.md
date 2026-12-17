@@ -4,24 +4,23 @@ sidebar_position: 1
 
 # What is $LUKAS?
 
-$LUKAS is a revolutionary basket-stable cryptocurrency designed specifically for the Latin American market.
+$LUKAS is a community meme-token project. Its intended price reference is the project-defined LatAm Peso Index (LPI), a weighted calculation over five Latin American currency prices. The current repository contains prototype contracts and testnet market fixtures, not a production stablecoin or a working redemption system.
 
 ## Key Features
 
-### Regional Stability
-By combining multiple Latin American currencies, $LUKAS provides stability against individual currency fluctuations.
+### Regional basket reference
+The LPI uses published weights for BRL, MXN, COP, CLP, and ARS. The index is a project-defined benchmark, not an official or independently administered FX index.
 
-### Transparent Weighting
-The currency basket is transparently weighted based on economic factors:
-- GDP representation
-- Trade volume
-- Market liquidity
+### Explicit weighting
+The canonical weights are BRL 40%, MXN 30%, COP 15%, CLP 10%, and ARS 5%. They are project-selected parameters; they are not derived from GDP or trade-volume calculations.
 
-### Decentralized
-Built on blockchain technology, $LUKAS operates without central authority control.
+### Prototype contracts
+The repository includes token, oracle, hook, vault, and rebalancing code. The new hook and full rebalancing cycle have local test coverage but are not deployed on Sepolia. The current design does not guarantee that LUKAS trades at the LPI value or can be redeemed for currency.
 
-## Use Cases
+## Potential Use Cases
 
-- **Cross-border payments** within Latin America
-- **Store of value** protected from single-currency volatility
-- **DeFi applications** tailored for LatAm markets
+These are design goals, not currently guaranteed product capabilities:
+
+- Explore cross-border payment integrations in Latin America
+- Compare token market prices with a regional currency benchmark
+- Test decentralized-finance integrations against synthetic peso markets

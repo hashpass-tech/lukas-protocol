@@ -11,12 +11,10 @@ import {LukasToken} from "../src/LukasToken.sol";
  */
 contract DeployLukasToken is Script {
     function run() external {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast();
 
-        // Deploy LukasToken with 0 initial supply
-        // The StabilizerVault will be set as minter and handle all minting
-        uint256 initialSupply = 0;
+        // Seed an initial testnet supply so a new LUKAS/USDC pool can receive liquidity.
+        uint256 initialSupply = 1_000_000e18;
         
         LukasToken lukasToken = new LukasToken(initialSupply);
         

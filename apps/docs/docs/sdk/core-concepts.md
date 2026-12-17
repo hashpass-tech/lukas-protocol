@@ -26,10 +26,9 @@ const sdk = new LukasSDK({
 
 ### Supported Networks
 
-The SDK supports multiple networks with automatic contract address resolution:
+The SDK ships default network configurations for Ethereum, Sepolia, Base, Polygon Amoy, Polygon Mumbai, and Arbitrum, and it allows custom networks. A network configuration does not mean LUKAS contracts are deployed there. Several configurations contain zero-address placeholders. Polygon Amoy and Sepolia have legacy project addresses in the repository records, but their current onchain state must be checked before use.
 
-- **Polygon Amoy Testnet** (chainId: 80002) - Default testnet
-- **Custom Networks** - Configure your own
+Use only addresses verified for the selected chain. See the [contract deployment status](../contracts/deployment) for the current repository records and deployment gates.
 
 ### Network Switching
 
@@ -325,7 +324,7 @@ const networkInfo = await sdk.addCustomNetwork({
 console.log('Custom network added:', networkInfo);
 ```
 
-## Best Practices
+## Best Practices {#best-practices}
 
 ### 1. Always Handle Errors
 

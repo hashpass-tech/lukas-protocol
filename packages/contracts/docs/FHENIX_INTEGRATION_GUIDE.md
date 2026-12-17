@@ -778,4 +778,4 @@ event DecryptionAttempted(
 
 ---
 
-**For more information**: See [FHENIX_IMPLEMENTATION_STATUS.md](../FHENIX_IMPLEMENTATION_STATUS.md)
+**For more information**: See [Fhenix implementation summary](./fhenix/IMPLEMENTATION_SUMMARY.md)

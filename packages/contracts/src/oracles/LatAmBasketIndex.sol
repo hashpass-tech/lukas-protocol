@@ -47,7 +47,11 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
     error BasketAlreadyFinalized();
     error InvalidWeight();
     error FeedNotSet(string currency);
+    error StaleFeed(string currency);
     error WeightsMustSumTo100();
+
+    event WeightUpdated(string currency, uint256 previousWeight, uint256 newWeight);
+    event BasketFinalized(uint256 indexValue, uint256 lastUpdated);
 
     constructor() Owned(msg.sender) {
         // Initialize basket with immutable weights
@@ -85,9 +89,22 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
      * @param feed The price feed contract address
      */
     function setFeed(string calldata currency, address feed) external onlyOwner {
-        require(weights[currency] > 0, "Invalid currency");
+        if (weights[currency] == 0 || feed == address(0)) revert FeedNotSet(currency);
         feeds[currency] = IPriceFeed(feed);
         emit FeedUpdated(currency, feed);
+    }
+
+    /**
+     * @notice Set a composition only while preparing a new basket deployment.
+     * @dev The whitepaper weights remain the defaults. Finalized basket weights
+     *      cannot be edited; a proposed composition is frozen by `finalize`.
+     */
+    function setWeight(string calldata currency, uint256 newWeight) external onlyOwner {
+        if (finalized) revert BasketAlreadyFinalized();
+        if (weights[currency] == 0 || newWeight == 0 || newWeight > BPS_DENOMINATOR) revert InvalidWeight();
+        uint256 previousWeight = weights[currency];
+        weights[currency] = newWeight;
+        emit WeightUpdated(currency, previousWeight, newWeight);
     }
 
     /**
@@ -96,15 +113,25 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
      */
     function finalize() external onlyOwner {
         if (finalized) revert BasketAlreadyFinalized();
+
+        uint256 totalWeight;
+        for (uint256 i = 0; i < currencies.length; i++) {
+            uint256 weight = weights[currencies[i]];
+            if (weight == 0) revert InvalidWeight();
+            totalWeight += weight;
+        }
+        if (totalWeight != BPS_DENOMINATOR) revert WeightsMustSumTo100();
         
         // Verify all feeds are set
         for (uint256 i = 0; i < currencies.length; i++) {
-            if (address(feeds[currencies[i]]) == address(0)) {
-                revert FeedNotSet(currencies[i]);
-            }
+            IPriceFeed feed = feeds[currencies[i]];
+            if (address(feed) == address(0)) revert FeedNotSet(currencies[i]);
+            if (feed.isStale()) revert StaleFeed(currencies[i]);
         }
         
         finalized = true;
+        (uint256 indexValue, uint256 lastUpdated) = getIndexUSD();
+        emit BasketFinalized(indexValue, lastUpdated);
     }
 
     /**
@@ -113,17 +140,20 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
     function getIndexUSD() public view override returns (uint256 indexValue, uint256 lastUpdated) {
         if (!finalized) revert BasketNotFinalized();
         
-        uint256 weightedSum = 0;
+        uint256 weightedNumerator;
         uint256 oldestUpdate = type(uint256).max;
         
         for (uint256 i = 0; i < currencies.length; i++) {
             string memory curr = currencies[i];
             IPriceFeed feed = feeds[curr];
+
+            if (address(feed) == address(0)) revert FeedNotSet(curr);
+            if (feed.isStale()) revert StaleFeed(curr);
             
             (uint256 price, uint256 updated) = feed.getPriceUSD();
             
-            // Weighted contribution: price * weight / BPS_DENOMINATOR
-            weightedSum += (price * weights[curr]) / BPS_DENOMINATOR;
+            // Keep precision across all five components, then round once.
+            weightedNumerator += price * weights[curr];
             
             // Track oldest update for staleness
             if (updated < oldestUpdate) {
@@ -131,7 +161,7 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
             }
         }
         
-        return (weightedSum, oldestUpdate);
+        return (weightedNumerator / BPS_DENOMINATOR, oldestUpdate);
     }
 
     /**
@@ -159,6 +189,7 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
         
         IPriceFeed feed = feeds[currency];
         if (address(feed) == address(0)) revert FeedNotSet(currency);
+        if (feed.isStale()) revert StaleFeed(currency);
         
         (price,) = feed.getPriceUSD();
     }
@@ -179,6 +210,7 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
         
         IPriceFeed feed = feeds[currency];
         if (address(feed) == address(0)) revert FeedNotSet(currency);
+        if (feed.isStale()) revert StaleFeed(currency);
         
         return feed.getPriceUSD();
     }
@@ -241,6 +273,7 @@ contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
             
             IPriceFeed feed = feeds[curr];
             if (address(feed) != address(0)) {
+                if (feed.isStale()) revert StaleFeed(curr);
                 (prices[i], timestamps[i]) = feed.getPriceUSD();
             }
         }

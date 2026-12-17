@@ -19,6 +19,7 @@ import {LukasHookSimplified} from "../src/LukasHookSimplified.sol";
  * Usage:
  * forge script script/DeploySepoliaAll.s.sol:DeploySepoliaAll \
  *   --rpc-url $SEPOLIA_RPC_URL \
+ *   --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
  *   --broadcast \
  *   --verify
  */
@@ -41,11 +42,11 @@ contract DeploySepoliaAll is Script {
     CLPOracle public clpOracle;
 
     function run() external {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        vm.startBroadcast(deployerPrivateKey);
+        address deployer = vm.envAddress("DEPLOYER_ADDRESS");
+        vm.startBroadcast();
 
         console.log("=== Deploying Lukas Protocol to Sepolia ===");
-        console.log("Deployer:", vm.addr(deployerPrivateKey));
+        console.log("Deployer:", deployer);
 
         // 1. Deploy LukasToken with 1M initial supply
         console.log("\n1. Deploying LukasToken...");
@@ -60,10 +61,10 @@ contract DeploySepoliaAll is Script {
         copmAdapter = new COPMAdapter(address(0), address(0), address(0), 1800);
         console.log("COPMAdapter deployed at:", address(copmAdapter));
 
-        mxnFeed = new MXNRemoteFeed(vm.addr(deployerPrivateKey), 1, address(0));
+        mxnFeed = new MXNRemoteFeed(deployer, 1, address(0));
         console.log("MXNRemoteFeed deployed at:", address(mxnFeed));
 
-        arsFeed = new ARSRemoteFeed(vm.addr(deployerPrivateKey), 480, address(0));
+        arsFeed = new ARSRemoteFeed(deployer, 480, address(0));
         console.log("ARSRemoteFeed deployed at:", address(arsFeed));
 
         clpOracle = new CLPOracle();

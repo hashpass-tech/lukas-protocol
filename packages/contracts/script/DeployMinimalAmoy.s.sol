@@ -167,8 +167,7 @@ contract DeployMinimalAmoy is Script {
     address constant USDC_TOKEN = 0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582;
     
     function run() external {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast();
         
         console.log("Deploying minimal Lukas Protocol contracts on Amoy...");
         

@@ -9,27 +9,40 @@ const supportedTypes = new Set(['patch', 'minor', 'major']);
 const versionType = requestedType || 'status';
 
 if (versionType === '--help' || versionType === '-h') {
-  console.log('Usage: node scripts/version.js [patch|minor|major] [--base <branch>] [--dry-run]');
+  console.log('Usage: node scripts/version.js [patch|minor|major] [--dry-run]');
   process.exit(0);
 }
 
 if (versionType !== 'status' && !supportedTypes.has(versionType)) {
-  console.error('Usage: node scripts/version.js [patch|minor|major] [--base <branch>] [--dry-run]');
+  console.error('Usage: node scripts/version.js [patch|minor|major] [--dry-run]');
   process.exit(2);
 }
 
 if (versionType === 'status') {
   console.log(`Global release version: v${readRootVersion()}`);
 } else {
+  const unsupportedArgs = extraArgs.filter((arg) => arg !== '--dry-run');
+  if (unsupportedArgs.length > 0) {
+    console.error(`Unsupported option(s): ${unsupportedArgs.join(', ')}`);
+    console.error('Usage: node scripts/version.js [patch|minor|major] [--dry-run]');
+    process.exit(2);
+  }
+
+  const previousVersion = readRootVersion();
+  if (extraArgs.includes('--dry-run')) {
+    console.log(`Dry run: would prepare v${bumpVersion(previousVersion, versionType)} from v${previousVersion}.`);
+    console.log('No files, branch, tag, or pull request were changed.');
+    process.exit(0);
+  }
+
   const scan = spawnSync(process.execPath, ['scripts/security-scan.js', '--full'], { stdio: 'inherit' });
-  if (scan.error) {
+  if (scan.status === null || scan.status === undefined) {
     console.error(`Failed to start the repository security scan: ${scan.error.message}`);
     process.exit(1);
   }
   if (scan.status !== 0) process.exit(scan.status ?? 1);
 
-  const previousVersion = readRootVersion();
-  const status = runVersioning(['release-pr', versionType, ...extraArgs]);
+  const status = runVersioning([versionType, '--no-tag', '--no-commit']);
   if (status !== 0) process.exit(status);
 
   if (!extraArgs.includes('--dry-run')) {
@@ -38,11 +51,20 @@ if (versionType === 'status') {
       try {
         updateReleasePr(previousVersion, nextVersion);
       } catch (error) {
-        console.error('❌ Release PR was opened, but its title/body update failed:', error.message);
-        process.exit(1);
+        console.warn(`Release v${nextVersion} is prepared locally; release PR metadata was not updated: ${error.message}`);
       }
     }
   }
+}
+
+function bumpVersion(version, type) {
+  const [major, minor, patch] = version.split('.').map(Number);
+  if (![major, minor, patch].every(Number.isInteger)) {
+    throw new Error(`Root version must be numeric semantic versioning, got ${version}`);
+  }
+  if (type === 'major') return `${major + 1}.0.0`;
+  if (type === 'minor') return `${major}.${minor + 1}.0`;
+  return `${major}.${minor}.${patch + 1}`;
 }
 
 function readRootVersion() {
@@ -60,7 +82,7 @@ function runVersioning(args) {
   }
 
   const result = spawnSync(process.execPath, [cliPath, ...args], { stdio: 'inherit' });
-  if (result.error) {
+  if (result.status === null || result.status === undefined) {
     console.error(`Failed to start versioning: ${result.error.message}`);
     return 1;
   }
@@ -94,7 +116,7 @@ Prepare the global Lukas Protocol release **v${previousVersion} → v${nextVersi
 - **Web app (apps/web):** package version and public version metadata.
 - **Documentation site (apps/docs):** package version.
 - **Release metadata:** root package.json, version.json, and the web public version file.
-- **Release history:** CHANGELOG.md.
+- **Release history:** docs/CHANGELOG.md.
 
 ## Release notes
 ${releaseNotes}
@@ -105,12 +127,12 @@ After this PR is reviewed and merged, push the matching v${nextVersion} tag to t
 }
 
 function extractReleaseNotes(version) {
-  const changelogPath = path.join(process.cwd(), 'CHANGELOG.md');
+  const changelogPath = path.join(process.cwd(), 'docs', 'CHANGELOG.md');
   const lines = fs.readFileSync(changelogPath, 'utf8').split('\n');
   const escapedVersion = version.replaceAll('.', '\\.');
   const header = new RegExp(`^##\\s+\\[?v?${escapedVersion}(?:\\]|\\s|\\(|$)`);
   const start = lines.findIndex(line => line.startsWith('## ') && header.test(line));
-  if (start === -1) return '_(No generated section found; see [CHANGELOG.md](CHANGELOG.md).)_';
+  if (start === -1) return '_(No generated section found; see [CHANGELOG.md](docs/CHANGELOG.md).)_';
 
   let end = lines.findIndex((line, index) => index > start && line.startsWith('## '));
   if (end === -1) end = lines.length;

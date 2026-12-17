@@ -5,6 +5,8 @@ import {IStabilizerVault} from "./interfaces/IStabilizerVault.sol";
 import {ILatAmBasketIndex} from "./interfaces/ILatAmBasketIndex.sol";
 import {LukasToken} from "./LukasToken.sol";
 import {Owned} from "solmate/src/auth/Owned.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 /**
  * @title StabilizerVault
@@ -20,11 +22,13 @@ import {Owned} from "solmate/src/auth/Owned.sol";
  * Eventually evolves into a DAO-governed module.
  */
 contract StabilizerVault is IStabilizerVault, Owned {
+    using SafeERC20 for IERC20;
+
     /// @notice The LUKAS token contract
     LukasToken public immutable lukas;
     
     /// @notice The LatAm Basket Index oracle
-    ILatAmBasketIndex public immutable basketIndex;
+    ILatAmBasketIndex public basketIndex;
     
     /// @notice USDC token address
     address public immutable usdc;
@@ -37,6 +41,9 @@ contract StabilizerVault is IStabilizerVault, Owned {
     
     /// @notice Maximum buyback per stabilization action
     uint256 public maxBuybackPerAction;
+
+    /// @notice USDC limit for one authorized buyback executor call.
+    uint256 public maxCollateralPerAction;
     
     /// @notice Minimum deviation threshold to trigger stabilization (in bps, e.g., 100 = 1%)
     uint256 public deviationThreshold;
@@ -55,6 +62,9 @@ contract StabilizerVault is IStabilizerVault, Owned {
 
     event AuthorizationUpdated(address indexed account, bool authorized);
     event ParametersUpdated(uint256 maxMint, uint256 maxBuyback, uint256 threshold, uint256 cooldown);
+    event MaxCollateralPerActionUpdated(uint256 previousAmount, uint256 newAmount);
+    event BasketIndexUpdated(address indexed previousIndex, address indexed newIndex);
+    event CollateralReleased(address indexed token, address indexed recipient, uint256 amount);
     event CollateralDeposited(address indexed token, uint256 amount);
     event CollateralWithdrawn(address indexed token, uint256 amount, address indexed to);
 
@@ -65,6 +75,8 @@ contract StabilizerVault is IStabilizerVault, Owned {
     error ExceedsMaxBuyback();
     error InsufficientCollateral();
     error ZeroAmount();
+    error InvalidBasketIndex();
+    error ExceedsMaxCollateral();
 
     modifier onlyAuthorized() {
         if (!authorized[msg.sender] && msg.sender != owner) revert Unauthorized();
@@ -88,6 +100,7 @@ contract StabilizerVault is IStabilizerVault, Owned {
         // Default parameters
         maxMintPerAction = 10_000e18;      // 10,000 LUKAS max per mint
         maxBuybackPerAction = 10_000e18;   // 10,000 LUKAS max per buyback
+        maxCollateralPerAction = 10_000e6; // 10,000 USDC max released per action
         deviationThreshold = 100;           // 1% deviation threshold
         cooldownPeriod = 5 minutes;         // 5 minute cooldown
     }
@@ -116,6 +129,22 @@ contract StabilizerVault is IStabilizerVault, Owned {
         deviationThreshold = _threshold;
         cooldownPeriod = _cooldown;
         emit ParametersUpdated(_maxMint, _maxBuyback, _threshold, _cooldown);
+    }
+
+    function setMaxCollateralPerAction(uint256 newAmount) external onlyOwner {
+        uint256 previousAmount = maxCollateralPerAction;
+        maxCollateralPerAction = newAmount;
+        emit MaxCollateralPerActionUpdated(previousAmount, newAmount);
+    }
+
+    /** @notice Point a new vault deployment at a finalized, fresh basket version. */
+    function setBasketIndex(address newBasketIndex) external onlyOwner {
+        if (newBasketIndex == address(0)) revert InvalidBasketIndex();
+        ILatAmBasketIndex next = ILatAmBasketIndex(newBasketIndex);
+        if (next.hasStaleFeeds() || next.getLukasFairPriceInUSDC() == 0) revert InvalidBasketIndex();
+        address previous = address(basketIndex);
+        basketIndex = next;
+        emit BasketIndexUpdated(previous, newBasketIndex);
     }
 
     /**
@@ -165,6 +194,23 @@ contract StabilizerVault is IStabilizerVault, Owned {
         
         uint256 fairPrice = basketIndex.getLukasFairPriceInUSDC();
         emit StabilizationBuyback(amount, 0, fairPrice);
+    }
+
+    /**
+     * @notice Release bounded USDC to an authorized keeper for a market buyback.
+     * @dev The caller must settle the purchased LUKAS back to this vault and call
+     *      `stabilizeBuyback` in the same transaction; a revert rolls back both.
+     */
+    function releaseCollateral(address token, address recipient, uint256 amount)
+        external
+        override
+        onlyAuthorized
+    {
+        if (token != usdc || recipient == address(0) || amount == 0) revert ZeroAmount();
+        if (amount > maxCollateralPerAction) revert ExceedsMaxCollateral();
+        if (IERC20(token).balanceOf(address(this)) < amount) revert InsufficientCollateral();
+        IERC20(token).safeTransfer(recipient, amount);
+        emit CollateralReleased(token, recipient, amount);
     }
 
     /**

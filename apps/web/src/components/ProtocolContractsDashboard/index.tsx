@@ -33,9 +33,9 @@ export default function ProtocolContractsDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'registry' | 'detail'>('registry');
-  const [layoutView, setLayoutView] = useState<'grid' | 'list' | 'compact'>('grid');
+  const [layoutView, setLayoutView] = useState<'grid' | 'list' | 'compact'>('compact');
   const [mainTab, setMainTab] = useState<MainTab>('contracts');
-  const [selectedNetwork, setSelectedNetwork] = useState<string>('amoy');
+  const [selectedNetwork, setSelectedNetwork] = useState<string>('sepolia');
 
   // Get contracts for selected network
   const networkContracts = useMemo(() => {
@@ -54,7 +54,10 @@ export default function ProtocolContractsDashboard({
       const matchesSearch =
         contract.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         contract.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        contract.deployment.address.toLowerCase().includes(searchQuery.toLowerCase());
+        contract.deployment.address?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        contract.marketReference?.ammAddress.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        contract.marketReference?.currency.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        contract.marketReference?.tokenSymbol.toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesCategory = !selectedCategory || contract.category === selectedCategory;
 
@@ -89,8 +92,6 @@ export default function ProtocolContractsDashboard({
             ? Array.from(new Set(activeContractsData.contracts.map((c) => c.category)))
             : []
         }
-        layoutView={layoutView}
-        onLayoutViewChange={setLayoutView}
         showSearch={mainTab === 'contracts' && viewMode === 'registry'}
       />
 
@@ -119,6 +120,12 @@ export default function ProtocolContractsDashboard({
                 {network.name}
               </button>
             ))}
+          </div>
+        )}
+
+        {selectedNetwork === 'sepolia' && mainTab === 'contracts' && viewMode === 'registry' && (
+          <div role="note" className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+            <strong>Sepolia source status:</strong> the upgraded token and vault, UUPS hook, rebalance executor, test liquidity manager, and LUKAS/USDC pool are listed as source-only until deployed. Swap-stack deployment and smoke-test scripts are ready, but no new contract deployment or swap is recorded; the basket is still unfinalized. The listed legacy hook is not the current UUPS source, and live deployment details have not been verified for this release.
           </div>
         )}
 
@@ -159,6 +166,7 @@ export default function ProtocolContractsDashboard({
                 onSelectContract={handleSelectContract}
                 isLoading={!activeContractsData}
                 layoutView={layoutView}
+                onLayoutViewChange={setLayoutView}
               />
             ) : (
               <div className="text-center py-12">

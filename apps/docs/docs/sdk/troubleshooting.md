@@ -222,7 +222,7 @@ npm install ethers@^6.0.0
 1. Check balance before transaction:
    ```typescript
    const balance = await contractManager.getBalance(address);
-   if (balance.lt(amount)) {
+   if (BigInt(balance) < BigInt(amount)) {
      console.error('Insufficient balance');
    }
    ```
@@ -341,7 +341,7 @@ npm install ethers@^6.0.0
 2. Wait for lower gas prices
 3. Use gas estimation:
    ```typescript
-   const estimatedGas = await contract.estimateGas.transfer(to, amount);
+   const estimatedGas = await contract.transfer.estimateGas(to, amount);
    ```
 
 ## React Integration Issues

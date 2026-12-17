@@ -1,0 +1,30 @@
+{
+  "version.label": {
+    "message": "Siguiente",
+    "description": "The label for version current"
+  },
+  "sidebar.tutorialSidebar.category.Protocol": {
+    "message": "Protocolo",
+    "description": "The label for category 'Protocol' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Getting Started": {
+    "message": "Primeros pasos",
+    "description": "The label for category 'Getting Started' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Smart Contracts": {
+    "message": "Contratos inteligentes",
+    "description": "The label for category 'Smart Contracts' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.SDK": {
+    "message": "SDK",
+    "description": "The label for category 'SDK' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Legal": {
+    "message": "Aviso legal",
+    "description": "The label for category 'Legal' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Docs Maintenance": {
+    "message": "Mantenimiento de la documentación",
+    "description": "The label for category 'Docs Maintenance' in sidebar 'tutorialSidebar'"
+  }
+}

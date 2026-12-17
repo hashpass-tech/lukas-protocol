@@ -4,353 +4,37 @@ sidebar_position: 5
 
 # Integrations
 
-LUKAS Protocol leverages cutting-edge blockchain technologies for enhanced functionality, security, and privacy.
+This page separates code in the repository from integrations verified on a network. A contract or adapter in source code does not mean that the integration is configured, deployed, or currently live.
 
-## Current Integrations
+## Current status
 
-### Chainlink Price Feeds
+| Integration | Repository status | Network status |
+| --- | --- | --- |
+| Synthetic peso reference AMMs | Five project-owned AMMs and test tokens are recorded for Sepolia. Their reserve ratios are controlled test prices, not FX quotes. | Addresses and receipts are recorded, but current live state still needs direct verification. |
+| Uniswap v4 | A hook, proxy factory, executor, and full-cycle local tests are in the repository. | The new hook/executor and LUKAS/USDC pool have not been deployed to Sepolia. Older Amoy/Sepolia entries refer to a simplified hook or legacy records. |
+| Chainlink / Pyth | `CLPOracle` contains optional Chainlink/Pyth/manual modes. | The current Sepolia synthetic basket does not use those providers. No live feed configuration is claimed here. |
+| Fhenix | Experimental encryption contracts and local tests are in the repository. | This prototype is separate from the LPI rebalancing path; historical deployment records need independent verification. It does not currently provide privacy guarantees for LUKAS trades or balances. |
+| EigenLayer AVS | Described as a possible research direction in older planning material. | No LUKAS AVS implementation, operator set, or deployment is recorded. |
 
-Real-time currency price data from decentralized oracles.
+See [contract deployment status](../contracts/deployment), [Sepolia peso reference pools](../contracts/sepolia-peso-pools), and [hook and rebalancing design](../contracts/hook-upgradeability-and-rebalancing) for the detailed contract state.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    CHAINLINK INTEGRATION                        │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │              CHAINLINK NETWORK                           │   │
-│  │  ┌────────┐  ┌────────┐  ┌────────┐                     │   │
-│  │  │ Node 1 │  │ Node 2 │  │ Node 3 │  ...                │   │
-│  │  └───┬────┘  └───┬────┘  └───┬────┘                     │   │
-│  │      └──────────┬┴───────────┘                          │   │
-│  │                 ▼                                        │   │
-│  │          ┌────────────┐                                  │   │
-│  │          │ Aggregator │                                  │   │
-│  │          └─────┬──────┘                                  │   │
-│  └────────────────┼─────────────────────────────────────────┘   │
-│                   │                                             │
-│     ┌─────────────┼─────────────┬─────────────┬─────────────┐  │
-│     ▼             ▼             ▼             ▼             ▼  │
-│  ┌──────┐    ┌──────┐    ┌──────┐    ┌──────┐    ┌──────┐     │
-│  │BRL/  │    │MXN/  │    │COP/  │    │CLP/  │    │ARS/  │     │
-│  │USD   │    │USD   │    │USD   │    │USD   │    │USD   │     │
-│  └──┬───┘    └──┬───┘    └──┬───┘    └──┬───┘    └──┬───┘     │
-│     └───────────┴───────────┼───────────┴───────────┘          │
-│                             ▼                                   │
-│                   ┌─────────────────┐                           │
-│                   │LatAmBasketIndex │                           │
-│                   └────────┬────────┘                           │
-│                            ▼                                    │
-│                     ┌────────────┐                              │
-│                     │ Fair Price │                              │
-│                     └────────────┘                              │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
+## How the current baseline fits together
 
-**Benefits:**
-- Decentralized price aggregation
-- Manipulation resistant
-- High availability
-- Industry standard
+The Sepolia peso AMMs provide controlled synthetic inputs to the basket index. A future LUKAS/USDC v4 pool would provide the market price observed by the hook. The hook only records observations and reports deviations; it does not trigger trades during a user swap. A separate keeper would call the executor, which checks feed freshness, TWAP, trade limits, cooldown, and minimum output before using the vault and PoolManager.
 
-### Uniswap V4
+The new hook and executor currently have local Foundry coverage only. Local tests do not establish deployed behavior or independent currency prices. The basket remains unfinalized, and the new pool, hook, and executor remain deployment gates.
 
-Next-generation AMM with hook capabilities.
+## Future integration work
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    UNISWAP V4 INTEGRATION                       │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │                    UNISWAP V4                            │   │
-│  │                                                          │   │
-│  │  ┌─────────────┐         ┌─────────────────┐            │   │
-│  │  │ PoolManager │────────▶│ LUKAS/USDC Pool │            │   │
-│  │  └─────────────┘         └────────┬────────┘            │   │
-│  │                                   │                      │   │
-│  │                    beforeSwap ────┤                      │   │
-│  │                    afterSwap  ────┤                      │   │
-│  │                                   ▼                      │   │
-│  │                          ┌─────────────┐                 │   │
-│  │                          │  LukasHook  │                 │   │
-│  │                          └──────┬──────┘                 │   │
-│  └─────────────────────────────────┼────────────────────────┘   │
-│                                    │                            │
-│                                    ▼                            │
-│                          ┌─────────────────┐                    │
-│                          │ Check Deviation │                    │
-│                          └────────┬────────┘                    │
-│                                   │                             │
-│                    ┌──────────────┴──────────────┐              │
-│                    ▼                             ▼              │
-│              deviation > 2%               deviation < 2%        │
-│                    │                             │              │
-│                    ▼                             ▼              │
-│         ┌─────────────────────┐        ┌────────────────┐      │
-│         │Trigger Stabilization│        │   Allow Swap   │      │
-│         └─────────────────────┘        └────────────────┘      │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
+- Verify recorded token, AMM, feed, PoolManager, vault, and owner state directly on Sepolia.
+- Complete fork tests and deploy the hook/executor only after review of the token migration and pool configuration.
+- Evaluate external price feeds only where a suitable, documented pair exists; the current synthetic basket remains the controlled test baseline.
+- Keep Fhenix and EigenLayer work separate from the public rebalancing path until an implemented design, security review, and deployment evidence exist.
+- Do not treat the older Q1–Q3 2025 integration schedule as a current commitment. No production integration or mainnet launch date is scheduled.
 
-**Benefits:**
-- Custom hook logic
-- Gas efficient singleton
-- Flash accounting
-- Native ETH support
+## External references
 
----
-
-## Planned Integrations
-
-### Fhenix (FHE)
-
-Fully Homomorphic Encryption for privacy-preserving DeFi.
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    TRADITIONAL vs FHE                           │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  TRADITIONAL                      WITH FHENIX FHE               │
-│  ───────────                      ───────────────               │
-│                                                                 │
-│  ┌──────────────┐                 ┌──────────────────┐          │
-│  │Public Balance│                 │Encrypted Balance │          │
-│  └──────┬───────┘                 └────────┬─────────┘          │
-│         │                                  │                    │
-│         ▼                                  ▼                    │
-│  ┌──────────────────┐             ┌──────────────────┐          │
-│  │Public Calculation│             │Encrypted Compute │          │
-│  └──────┬───────────┘             └────────┬─────────┘          │
-│         │                                  │                    │
-│         ▼                                  ▼                    │
-│  ┌──────────────┐                 ┌──────────────────┐          │
-│  │Public Result │                 │Encrypted Result  │          │
-│  └──────────────┘                 └────────┬─────────┘          │
-│                                            │                    │
-│  ⚠️ Visible to all                         ▼                    │
-│  ⚠️ MEV vulnerable              ┌────────────────────┐          │
-│  ⚠️ Front-runnable              │Selective Decryption│          │
-│                                 └────────────────────┘          │
-│                                                                 │
-│                                 ✅ Private reserves             │
-│                                 ✅ MEV protected                │
-│                                 ✅ Front-run proof              │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-#### Use Cases
-
-**Private Stabilization**
-```
-┌─────────────────────────────────────────────────────┐
-│  Current: Public stabilization amounts visible      │
-│  ↓                                                  │
-│  With FHE: Encrypted operations, private amounts    │
-│  ↓                                                  │
-│  Result: MEV protection, front-running prevention   │
-└─────────────────────────────────────────────────────┘
-```
-
-**Confidential Reserves**
-- Vault balances encrypted on-chain
-- Only authorized parties can view
-- Prevents market manipulation
-- Maintains auditability
-
-#### Integration Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    FHE INTEGRATION FLOW                         │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  User          Fhenix         StabilizerVault    LUKAS Pool    │
-│   │              │                  │                │          │
-│   │ Encrypt(amt) │                  │                │          │
-│   │─────────────▶│                  │                │          │
-│   │              │ encryptedAmount  │                │          │
-│   │              │─────────────────▶│                │          │
-│   │              │                  │                │          │
-│   │              │ Compute(enc,res) │                │          │
-│   │              │◀─────────────────│                │          │
-│   │              │                  │                │          │
-│   │              │ encryptedResult  │                │          │
-│   │              │─────────────────▶│                │          │
-│   │              │                  │                │          │
-│   │              │                  │ Execute(dec)   │          │
-│   │              │                  │───────────────▶│          │
-│   │              │                  │                │          │
-│   │              │                  │◀───────────────│          │
-│   │◀─────────────────────────────────────────────────│          │
-│   │                    Swap Complete                 │          │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-#### Timeline
-- **Q1 2025**: Research & Design
-- **Q2 2025**: Testnet Integration
-- **Q3 2025**: Mainnet Deployment
-
----
-
-### EigenLayer AVS
-
-Actively Validated Services for decentralized security.
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    EIGENLAYER AVS                               │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │                    EIGENLAYER                            │   │
-│  │                                                          │   │
-│  │  ┌───────────┐    stake ETH    ┌───────────┐            │   │
-│  │  │ Restakers │────────────────▶│ Operators │            │   │
-│  │  └───────────┘                 └─────┬─────┘            │   │
-│  │                                      │ run              │   │
-│  │                                      ▼                  │   │
-│  │                              ┌─────────────┐            │   │
-│  │                              │  LUKAS AVS  │            │   │
-│  │                              └──────┬──────┘            │   │
-│  └─────────────────────────────────────┼────────────────────┘   │
-│                                        │                        │
-│              ┌─────────────────────────┼─────────────────────┐  │
-│              │                         │                     │  │
-│              ▼                         ▼                     ▼  │
-│  ┌───────────────────┐   ┌───────────────────┐   ┌───────────┐ │
-│  │  Oracle Price     │   │  Stabilization    │   │  Reserve  │ │
-│  │  Validation       │   │  Verification     │   │Attestation│ │
-│  └─────────┬─────────┘   └─────────┬─────────┘   └─────┬─────┘ │
-│            │                       │                   │        │
-│            └───────────────────────┼───────────────────┘        │
-│                                    ▼                            │
-│                         ┌─────────────────────┐                 │
-│                         │ Slashing Conditions │                 │
-│                         └──────────┬──────────┘                 │
-│                                    │ misbehavior                │
-│                                    ▼                            │
-│                           ┌──────────────┐                      │
-│                           │ Stake Slashed│                      │
-│                           └──────────────┘                      │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-#### AVS Functions
-
-**Oracle Validation**
-```
-Operators validate that:
-├── Price feeds are fresh (< 1 hour old)
-├── Prices are within expected ranges
-├── No single feed dominates
-└── Aggregation is correct
-```
-
-**Stabilization Verification**
-```
-Operators verify that:
-├── Deviation threshold was met
-├── Cooldown period passed
-├── Amount is within limits
-└── Execution was correct
-```
-
-**Reserve Attestation**
-```
-Operators attest that:
-├── USDC reserves match claims
-├── Token supply is accurate
-├── Collateralization ratio is healthy
-└── No unauthorized minting
-```
-
-#### Economic Security
-
-| Parameter | Value | Purpose |
-|-----------|-------|---------|
-| Min Stake | 32 ETH | Operator commitment |
-| Slashing | Up to 100% | Misbehavior penalty |
-| Rewards | Variable | Validation incentive |
-| Quorum | 2/3 | Consensus threshold |
-
-#### Integration Benefits
-
-1. **Shared Security**: Leverage Ethereum's security
-2. **Decentralization**: No single point of failure
-3. **Economic Guarantees**: Slashing ensures honesty
-4. **Scalability**: Offload validation from L1
-
-#### Timeline
-- **Q1 2025**: AVS Design
-- **Q2 2025**: Operator Onboarding
-- **Q3 2025**: Mainnet Launch
-
----
-
-## Integration Roadmap
-
-```
-╔═══════════════════════════════════════════════════════════════════════════════╗
-║                        INTEGRATION TIMELINE                                   ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║                                                                               ║
-║  2024 Q4              2025 Q1              2025 Q2              2025 Q3       ║
-║  ────────             ────────             ────────             ────────       ║
-║                                                                               ║
-║  ✅ Chainlink         📋 Fhenix            🔄 FHE Testnet       🚀 FHE Mainnet║
-║     Feeds                Research                                             ║
-║                                                                               ║
-║  ✅ Uniswap V4        📋 EigenLayer        🔄 AVS Testnet       🚀 AVS Mainnet║
-║     Hooks                Design                                               ║
-║                                                                               ║
-║                                            2025 Q4                            ║
-║                                            ────────                           ║
-║                                                                               ║
-║                                            🔮 Cross-chain Bridges             ║
-║                                            🔮 Additional DEXs                 ║
-║                                                                               ║
-╚═══════════════════════════════════════════════════════════════════════════════╝
-```
-
-## Partner Technologies
-
-### Infrastructure Partners
-
-| Partner | Technology | Status |
-|---------|------------|--------|
-| Chainlink | Price Oracles | ✅ Live |
-| Uniswap | V4 AMM | ✅ Live |
-| Polygon | L2 Network | ✅ Live |
-| Fhenix | FHE Privacy | 📋 Planned |
-| EigenLayer | AVS Security | 📋 Planned |
-
-### Future Considerations
-
-- **LayerZero**: Cross-chain messaging
-- **Hyperlane**: Interoperability
-- **The Graph**: Indexing & queries
-- **Gelato**: Automation
-- **Safe**: Multi-sig management
-
-## Developer Resources
-
-### Fhenix
-- [Fhenix Documentation](https://docs.fhenix.zone/)
-- [FHE Contracts](https://github.com/FhenixProtocol)
-
-### EigenLayer
-- [EigenLayer Docs](https://docs.eigenlayer.xyz/)
-- [AVS Development](https://github.com/Layr-Labs)
-
-### Integration Support
-For integration questions or partnership inquiries:
-- GitHub: [hashpass-tech/lukas-protocol](https://github.com/hashpass-tech/lukas-protocol)
-- Twitter: [@Lukas_lat](https://x.com/Lukas_lat)
+- [Uniswap v4 documentation](https://docs.uniswap.org/contracts/v4/overview)
+- [Chainlink documentation](https://docs.chain.link/)
+- [Fhenix documentation](https://docs.fhenix.zone/)
+- [EigenLayer documentation](https://docs.eigenlayer.xyz/)

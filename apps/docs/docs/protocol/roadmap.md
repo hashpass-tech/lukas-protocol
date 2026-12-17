@@ -56,7 +56,7 @@ The LUKAS Protocol development timeline and milestones.
 
 ### Achievements
 - ✅ LukasHook (Simplified) for peg stabilization
-- ✅ Sepolia testnet deployment (all contracts)
+- 🟡 Sepolia test baseline (basket and five reference AMMs; finalization pending)
 - ✅ LUKAS/USDC liquidity pool on Polygon Amoy
 - ✅ Multi-network support (Amoy + Sepolia)
 - ✅ Network-aware UI with color coding
@@ -76,37 +76,36 @@ The LUKAS Protocol development timeline and milestones.
 
 | Item | Status | Date |
 |------|--------|--------|
-| LukasHook (Simplified) | ✅ Complete | Dec 18, 2025 |
-| Sepolia Deployment | ✅ Complete | Dec 19, 2025 |
-| LUKAS/USDC Pool | ✅ Complete | Dec 18, 2025 |
+| LukasHook (Simplified, legacy) | ✅ Historical deployment recorded | Dec 18, 2025 |
+| Sepolia Deployment | 🟡 Reference pools recorded; live state and basket finalization need verification | Dec 17, 2026 |
+| LUKAS/USDC Pool | ✅ Historical Polygon Amoy record; new Sepolia hook pool pending | Dec 18, 2025 |
 | Swap Widget | ✅ Complete | Dec 19, 2025 |
 | Multi-Network UI | ✅ Complete | Dec 19, 2025 |
 
+### Current Sepolia status (December 17, 2026)
+
+The repository records a test basket and five project-owned peso reference AMMs. Their Sera test-token reserve ratios define controlled fixture prices. Address records and a fork simulation are not proof of current live state: re-query the contracts before relying on them. No basket-finalization transaction has been recorded, and the new LUKAS/USDC hook pool and rebalancing flow have not been deployed on Sepolia. See [Sepolia Peso Reference Pools](../contracts/sepolia-peso-pools) for recorded token and pool addresses, reserves, faucet details, and transaction links.
+
+The current workspace now has a UUPS proxy hook, permission-address factory, tick TWAP observation ring, and a paused-by-default bounded executor. Five focused Foundry suites passed locally: hook/proxy (4 tests), full-cycle (3), token (15), vault (12), and basket index (9). The full-cycle suite covers user trades, peso-price movement, and a separately finalized basket version. These local tests do not verify Sepolia state. Fork testing, basket finalization, verified address/configuration checks, and a governed deployment remain open. Track the implementation in [Hook upgradeability and rebalancing](../contracts/hook-upgradeability-and-rebalancing).
+
 ## Phase 3: Advanced Features 🔄
 
-**Status: In Progress (Q1 2026)**
+**Status: In progress; Sepolia validation and deployment gates remain open.**
 
 ### Current Progress
 
-```
-╔═══════════════════════════════════════════════════════╗
-║              PHASE 3 PROGRESS                         ║
-╠═══════════════════════════════════════════════════════╣
-║                                                       ║
-║  Completed    ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░  60%    ║
-║  In Progress  ▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░  25%    ║
-║  Planned      ▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░  15%    ║
-║                                                       ║
-╚═══════════════════════════════════════════════════════╝
-```
+- The UUPS hook, bounded executor, vault integration, and full-cycle scenarios are implemented and tested locally.
+- Five focused Foundry suites pass locally: hook/proxy (4), full-cycle (3), token (15), vault (12), and basket index (9).
+- The Sepolia basket, feeds, token and AMM records still need direct live-chain verification. Basket finalization and the new hook/executor/pool have not been confirmed onchain.
+- Multisig ownership, timelock policy, fork tests, and a production security review remain open gates.
 
 | Item | Status | Target |
 |------|--------|--------|
-| Full V4 Hook Integration | 🔄 In Progress | Q1 2026 |
-| Fhenix FHE Infrastructure | ✅ Complete | Jan 2026 |
-| Fhenix Parameter Encryption | 🔄 In Progress | Q1 2026 |
-| EigenLayer AVS Design | 📋 Planned | Q2 2026 |
-| Mainnet Preparation | 📋 Planned | Q2 2026 |
+| Full V4 Hook Integration | 🟡 Local baseline complete; Sepolia validation and deployment pending | After testnet gates |
+| Fhenix FHE Infrastructure | 🟡 Historical Phase 1 records exist; verify live state before relying on them | Revalidation needed |
+| Fhenix Parameter Encryption | 🧪 Prototype; separate from the current rebalancing baseline | Unscheduled |
+| EigenLayer AVS Design | 📋 No current implementation recorded | Unscheduled |
+| Mainnet Preparation | ⏳ Blocked on testnet validation, security review, and governance controls | After testnet gates |
 
 ### Fhenix FHE Integration
 
@@ -270,17 +269,19 @@ Actively Validated Services for enhanced security:
 
 ## Phase 4: Production Launch 🚀
 
-**Status: Planned (Q3 2026)**
+**Status: Not scheduled. No mainnet launch date is committed.**
 
 ### Mainnet Deployment
 
 | Network | Target | Priority |
 |---------|--------|----------|
-| Polygon | Q3 2026 | Primary |
-| Ethereum | Q4 2026 | Secondary |
-| Arbitrum | Q1 2027 | Expansion |
+| Polygon | Not scheduled | Primary candidate |
+| Ethereum | Not scheduled | Under consideration |
+| Arbitrum | Not scheduled | Under consideration |
 
 ### Governance Launch
+
+The diagram below describes a proposed governance flow. Governance contracts, multisig ownership, and a timelock are not confirmed as deployed; these controls remain launch gates.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -304,22 +305,24 @@ Actively Validated Services for enhanced security:
 
 ## Current Deployments
 
+The addresses below are historical repository records, not live-chain verification. The Amoy deployment registry says `StabilizerVault` was not deployed; the repeated address previously listed for it was not a valid deployment record. Verify all addresses onchain before relying on them.
+
 ### Polygon Amoy (Primary Testnet)
-| Contract | Address | Status |
-|----------|---------|--------|
-| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | ✅ Live |
-| LatAmBasketIndex | `0x1Dccf1fB82946a293E03036e85edc2139cba1541` | ✅ Live |
-| StabilizerVault | `0x5c5bc89db3f3e3e3e3e3e3e3e3e3e3e3e3e3e3e3` | ✅ Live |
-| LukasHook | `0x5b73C5498c1E3b4dbA84de0F1833c4a029d90519` | ✅ Live |
-| LUKAS/USDC Pool | `0x48411eFDE2D053B2Fa9456d91dad8a9BE7a1574E` | ✅ Live |
+| Contract | Recorded address | Version | Record status |
+|----------|-----------------|---------|---------------|
+| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | 1.0.0 | Historical registry entry; live state unverified |
+| LatAmBasketIndex | `0x1Dccf1fB82946a293E03036e85edc2139cba1541` | 1.1.0 | Historical registry entry; live state unverified |
+| StabilizerVault | Not recorded | — | Deployment registry says not deployed |
+| LukasHook | `0x5b73C5498c1E3b4dbA84de0F1833c4a029d90519` | 1.0.0-simplified | Historical simplified-hook entry; live state unverified |
+| LUKAS/USDC Pool | `0x48411eFDE2D053B2Fa9456d91dad8a9BE7a1574E` | 1.0.0 | Historical pool record; live state unverified |
 
 ### Sepolia (Ethereum Testnet)
-| Contract | Address | Status |
-|----------|---------|--------|
-| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | ✅ Live |
-| LatAmBasketIndex | `0x46D240633d70AB16654e0053D05B24Dfb3284A71` | ✅ Live |
-| StabilizerVault | `0x64540D50CD37BC94C2ED77766Cc86C4D6C3ec9cE` | ✅ Live |
-| LukasHook | `0xB6EAA80E5446895a6d7136e90c97821550e51805` | ✅ Live |
+| Contract | Recorded address | Version | Record status |
+|----------|-----------------|---------|---------------|
+| LukasToken | `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb` | 1.0.0 | Historical registry entry; live state unverified |
+| LatAmBasketIndex (legacy mock feeds) | `0x46D240633d70AB16654e0053D05B24Dfb3284A71` | legacy | Historical registry entry; live state unverified |
+| StabilizerVault | `0x64540D50CD37BC94C2ED77766Cc86C4D6C3ec9cE` | 1.0.0 | Historical registry entry; live state unverified |
+| LukasHook | `0xB6EAA80E5446895a6d7136e90c97821550e51805` | 1.0.0-simplified | Historical simplified-hook entry; live state unverified |
 
 ## How to Contribute
 
@@ -331,4 +334,4 @@ Actively Validated Services for enhanced security:
 ### Community
 - Twitter: [@Lukas_lat](https://x.com/Lukas_lat)
 - Discord: Coming soon
-- Governance: Coming Q2 2025
+- Governance: Not scheduled; multisig ownership and a timelock policy remain prerequisites.

@@ -1,0 +1,533 @@
+{
+  "network": "Ethereum Sepolia",
+  "chainId": 11155111,
+  "status": "awaiting-finalization",
+  "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+  "faucetClaimTransaction": "0xfb8dc04a1a85272b0fc122a58ba8f5cf32eba57dc0329f8de7210fdd09b02876",
+  "createdAt": "2026-12-17T02:51:24.962Z",
+  "twapWindowSeconds": 1800,
+  "basketIndex": {
+    "address": "0x1dafD4acd3955c9919a6Ef37a9bc64B6d93dAad0",
+    "transaction": "0x1a880e5eeda7edb1e0acc68f94c4957f08cbe203af84eba0d5ddb453d09bdd20"
+  },
+  "pools": [
+    {
+      "currency": "ARS",
+      "token": "ARST",
+      "tokenAddress": "0x8e461d96b83e54fe02cf76b792664e3b799e36da",
+      "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+      "address": "0xDbb16b66eeFAEB06e061232fb0F47A125ccbCa07",
+      "seededBase": "100.0",
+      "seededQuote": "0.1",
+      "priceUsd": 0.001,
+      "owner": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "feedAddress": "0xDbb16b66eeFAEB06e061232fb0F47A125ccbCa07",
+      "feedTransaction": "0xe05752a54f0de3aecd48a8ab5744d48f55fe95309d5548fa2f084faf6403148d",
+      "twapMatureAt": "2026-12-17T03:22:36.000Z",
+      "twapMature": true
+    },
+    {
+      "currency": "BRL",
+      "token": "BRZ",
+      "tokenAddress": "0x3ce0ff0c1d7f38de7b7a2a63a1e0d750ff42478b",
+      "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+      "address": "0x27226824A9C315E0e35080D939033ABF952B595A",
+      "seededBase": "100.0",
+      "seededQuote": "20.0",
+      "priceUsd": 0.2,
+      "owner": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "feedAddress": "0x27226824A9C315E0e35080D939033ABF952B595A",
+      "feedTransaction": "0x617c96987c201611f533a6318dfa027fa63637e244ed424850e2cd0590ab7dbb",
+      "twapMatureAt": "2026-12-17T03:27:48.000Z",
+      "twapMature": true
+    },
+    {
+      "currency": "COP",
+      "token": "COPM",
+      "tokenAddress": "0x8711ca3e7dbb1e67445cb7e7c4ddc474476a8be0",
+      "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+      "address": "0xD42dF04Dd62cF25f2f08b927720557175fBC8Aec",
+      "seededBase": "100.0",
+      "seededQuote": "0.025",
+      "priceUsd": 0.00025,
+      "owner": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "feedAddress": "0xD42dF04Dd62cF25f2f08b927720557175fBC8Aec",
+      "feedTransaction": "0x020fd790be305137c75f297b789faa1bac3214c3972f2171a8f376f70d41f67b",
+      "twapMatureAt": "2026-12-17T03:28:48.000Z",
+      "twapMature": true
+    },
+    {
+      "currency": "CLP",
+      "token": "CHLT",
+      "tokenAddress": "0xb7f36ae290dd1e24add6ee916115179818a5c062",
+      "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+      "address": "0xFFD5fE37d36b9D01425aE4E29eB04623ed75b7cb",
+      "seededBase": "100.0",
+      "seededQuote": "0.11",
+      "priceUsd": 0.0011,
+      "owner": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "feedAddress": "0xFFD5fE37d36b9D01425aE4E29eB04623ed75b7cb",
+      "feedTransaction": "0x988c6fa5cf46877a9ee4cd4a79911353b6dae1765a49d474f768ac78489e6c04",
+      "twapMatureAt": "2026-12-17T03:29:48.000Z",
+      "twapMature": true
+    },
+    {
+      "currency": "MXN",
+      "token": "MXNB",
+      "tokenAddress": "0x19ef1b6a3b58d162f8fa1f13bf7cf6ac68208335",
+      "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+      "address": "0x0440520bbC4C5cAf3B98505E7a3393b0EaC333CE",
+      "seededBase": "100.0",
+      "seededQuote": "5.8",
+      "priceUsd": 0.058,
+      "owner": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "feedAddress": "0x0440520bbC4C5cAf3B98505E7a3393b0EaC333CE",
+      "feedTransaction": "0x7f9d216a12728692a4d421dc0fd8242c673baebf71641b08d0639a5fe9d9ee8a",
+      "twapMatureAt": "2026-12-17T03:31:12.000Z",
+      "twapMature": true
+    }
+  ],
+  "transactions": [
+    {
+      "stage": "deploy-LatAmBasketIndex",
+      "hash": "0x1a880e5eeda7edb1e0acc68f94c4957f08cbe203af84eba0d5ddb453d09bdd20",
+      "nonce": 68,
+      "blockNumber": 12353417,
+      "gasLimit": "9325186",
+      "gasUsed": "8715554"
+    },
+    {
+      "stage": "deploy-ARS-AMM",
+      "hash": "0xe2aee0629e2002e23b831ca77e25612bf2db2d0c45639cdd6046f81a9741ded7",
+      "nonce": 69,
+      "blockNumber": 12353418,
+      "gasLimit": "16401371",
+      "gasUsed": "15401713"
+    },
+    {
+      "stage": "approve-ARST",
+      "hash": "0xc8df9e4048d9c427df00699a2c98254bceb28bbdc3297e5aa24b1f6fcf5912ae",
+      "nonce": 70,
+      "blockNumber": 12353419,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "approve-USDC-ARS",
+      "hash": "0xb1b191d434dbf829dab91e26eed073e1e0024662b64be95c1a9a2e52401a477f",
+      "nonce": 71,
+      "blockNumber": 12353420,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "seed-ARS-pool",
+      "hash": "0x282fb937570009d0f0f9962341ff56d2113d84a23cae848bd73eb1738db0f3ef",
+      "nonce": 72,
+      "blockNumber": 12353421,
+      "gasLimit": "1275423",
+      "gasUsed": "1079528"
+    },
+    {
+      "stage": "set-ARS-feed",
+      "hash": "0xe05752a54f0de3aecd48a8ab5744d48f55fe95309d5548fa2f084faf6403148d",
+      "nonce": 73,
+      "blockNumber": 12353441,
+      "gasLimit": "240655",
+      "gasUsed": "132848"
+    },
+    {
+      "stage": "deploy-BRL-AMM",
+      "hash": "0x31f3fd219010376704ce6df58cb42b84c21d8e620e5ca6de3c9e2e03666463ea",
+      "nonce": 74,
+      "blockNumber": 12353442,
+      "gasLimit": "16401371",
+      "gasUsed": "15401713"
+    },
+    {
+      "stage": "approve-BRZ",
+      "hash": "0x4b1150e2f6727e196b85870e2e9575714a51584711cd3f5a5a6f7d4da7cb4b75",
+      "nonce": 75,
+      "blockNumber": 12353443,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "approve-USDC-BRL",
+      "hash": "0x559ccd5dd452c7c834cc74f296892790914ae37224844c852cde87538817f40c",
+      "nonce": 76,
+      "blockNumber": 12353445,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "seed-BRL-pool",
+      "hash": "0x1b6ca69db5b36cac1b3eae3838f51d4952f7b74083eac4455e836111606d2767",
+      "nonce": 77,
+      "blockNumber": 12353446,
+      "gasLimit": "1276145",
+      "gasUsed": "1080208"
+    },
+    {
+      "stage": "set-BRL-feed",
+      "hash": "0x617c96987c201611f533a6318dfa027fa63637e244ed424850e2cd0590ab7dbb",
+      "nonce": 78,
+      "blockNumber": 12353447,
+      "gasLimit": "240655",
+      "gasUsed": "132848"
+    },
+    {
+      "stage": "deploy-COP-AMM",
+      "hash": "0x4971c53649918a9914be54a08d5a0ff5b4cdcfc89ab1ebad8d21c8b6d9f41508",
+      "nonce": 79,
+      "blockNumber": 12353448,
+      "gasLimit": "16401371",
+      "gasUsed": "15401713"
+    },
+    {
+      "stage": "approve-COPM",
+      "hash": "0xbc43392edfd31cf66030c21f0c7e71a9f3fbb16ddc034cda9bbd9b029726f986",
+      "nonce": 80,
+      "blockNumber": 12353449,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "approve-USDC-COP",
+      "hash": "0x00b12c2019f43dcdda0e36da87818bb993c79986d2a6c7c0f19bf645dd0ae842",
+      "nonce": 81,
+      "blockNumber": 12353450,
+      "gasLimit": "235873",
+      "gasUsed": "128311"
+    },
+    {
+      "stage": "seed-COP-pool",
+      "hash": "0x50d1aa4ed21d3ad69b9a371fb597506eaa833c465226e3c2c45f3a819e102466",
+      "nonce": 82,
+      "blockNumber": 12353451,
+      "gasLimit": "1275216",
+      "gasUsed": "1079334"
+    },
+    {
+      "stage": "set-COP-feed",
+      "hash": "0x020fd790be305137c75f297b789faa1bac3214c3972f2171a8f376f70d41f67b",
+      "nonce": 83,
+      "blockNumber": 12353452,
+      "gasLimit": "240655",
+      "gasUsed": "132848"
+    },
+    {
+      "stage": "deploy-CLP-AMM",
+      "hash": "0xbf7091537f551c7d76e3d72e830fa5ef012918494cf75f7173c925ff9bf581c7",
+      "nonce": 84,
+      "blockNumber": 12353453,
+      "gasLimit": "16401371",
+      "gasUsed": "15401713"
+    },
+    {
+      "stage": "approve-CHLT",
+      "hash": "0x01a4bda4bbd5b338d27ffef980ac2c8c7d81c3e1d7e12f64846dc9259366f003",
+      "nonce": 85,
+      "blockNumber": 12353454,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "approve-USDC-CLP",
+      "hash": "0x8e7c2bf3337f345389c2bd4b9ca7164518f3b8a608b76a4e5d49007c7c19771d",
+      "nonce": 86,
+      "blockNumber": 12353455,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "seed-CLP-pool",
+      "hash": "0xda856e94f6e812065b360f601f7caf84d6265644c37cf1e5641e429dd3d46e66",
+      "nonce": 87,
+      "blockNumber": 12353456,
+      "gasLimit": "1275423",
+      "gasUsed": "1079528"
+    },
+    {
+      "stage": "set-CLP-feed",
+      "hash": "0x988c6fa5cf46877a9ee4cd4a79911353b6dae1765a49d474f768ac78489e6c04",
+      "nonce": 88,
+      "blockNumber": 12353457,
+      "gasLimit": "240655",
+      "gasUsed": "132848"
+    },
+    {
+      "stage": "deploy-MXN-AMM",
+      "hash": "0xe7d15db7fecc2fc5a3c3eca3de4a3d76b0d4fba0dc445aad00016988c6b918cf",
+      "nonce": 89,
+      "blockNumber": 12353458,
+      "gasLimit": "16401371",
+      "gasUsed": "15401713"
+    },
+    {
+      "stage": "approve-MXNB",
+      "hash": "0x6bb37ccc61b4879f4de7fe1a91673579147c4cf8a4338cc0fcc3334a957aa858",
+      "nonce": 90,
+      "blockNumber": 12353459,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "approve-USDC-MXN",
+      "hash": "0x046d546b7e0de74777ad5ecae52d7c1aa8c8c1079f5873ffa6742bbf477dc6f1",
+      "nonce": 91,
+      "blockNumber": 12353460,
+      "gasLimit": "235885",
+      "gasUsed": "128323"
+    },
+    {
+      "stage": "seed-MXN-pool",
+      "hash": "0x0e3832fbceaa92fda9d9b9a8366807ce9aaeeec861cf23e5fa44e0dc0fae00d4",
+      "nonce": 92,
+      "blockNumber": 12353461,
+      "gasLimit": "1275965",
+      "gasUsed": "1080038"
+    },
+    {
+      "stage": "set-MXN-feed",
+      "hash": "0x7f9d216a12728692a4d421dc0fd8242c673baebf71641b08d0639a5fe9d9ee8a",
+      "nonce": 93,
+      "blockNumber": 12353462,
+      "gasLimit": "240655",
+      "gasUsed": "132848"
+    },
+    {
+      "stage": "topup-approve-ARS-ARST",
+      "hash": "0x7cf6ef1ce8035b37608c5d26407e9fbbb9cf50b5a00bf890e74f438aca7d98e2",
+      "nonce": 94,
+      "blockNumber": 12353542,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-ARS-USDC",
+      "hash": "0x295c6e2f5d64945fa5622a980e9b5cfee0fdab9c3d7ca039f89de5809f9b4cfb",
+      "nonce": 95,
+      "blockNumber": 12353543,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-add-ARS",
+      "hash": "0x27434050138388552d72eb56990a0e5da88d5725cc83f275bb1446e660b1ea3d",
+      "nonce": 96,
+      "blockNumber": 12353545,
+      "gasLimit": "663012",
+      "gasUsed": "497706",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-BRL-BRZ",
+      "hash": "0xc6494ba8a9ea0733100908fdb7b5dc583fab088c21b1983fae4b6a1c3c92d5d1",
+      "nonce": 97,
+      "blockNumber": 12353546,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-BRL-USDC",
+      "hash": "0x27052f83b1a86be1fb80c03d351755b1323e64725f68084562510e145bc0dc79",
+      "nonce": 98,
+      "blockNumber": 12353547,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-add-BRL",
+      "hash": "0x678934e6af75dcc902447d0e2884d193369b4ca9c07507b1ce63a7bb7d6e67a1",
+      "nonce": 99,
+      "blockNumber": 12353548,
+      "gasLimit": "663012",
+      "gasUsed": "497706",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-COP-COPM",
+      "hash": "0x281c2fbf6eb5f1ed714f38b7aa41766f4ec1c9bb647108b9154b4603b40ef218",
+      "nonce": 100,
+      "blockNumber": 12353549,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-COP-USDC",
+      "hash": "0x96060c282d4106853fd679323570882b12241f6532e62d0952b7b0fee592bbd3",
+      "nonce": 101,
+      "blockNumber": 12353550,
+      "gasLimit": "235873",
+      "gasUsed": "128311",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-add-COP",
+      "hash": "0xc99f97e1dca4ce3ecb207229025c9b723696d652b422c618cd92ed9bd138a553",
+      "nonce": 102,
+      "blockNumber": 12353551,
+      "gasLimit": "662985",
+      "gasUsed": "497682",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-CLP-CHLT",
+      "hash": "0x50cce3526a14e265ab8b5a20868c72fdec77174a3156ad54e053057493ac1c35",
+      "nonce": 103,
+      "blockNumber": 12353552,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-CLP-USDC",
+      "hash": "0x60eaabdf3d60a5bd1a2816840e66339bbb55976a490d1dff848d68154453a2ba",
+      "nonce": 104,
+      "blockNumber": 12353553,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-add-CLP",
+      "hash": "0x84c05e7d5d935ed46e870eaa645cc8f2199f884e2f36a71e9da3c77f621d4d0a",
+      "nonce": 105,
+      "blockNumber": 12353554,
+      "gasLimit": "663012",
+      "gasUsed": "497706",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-MXN-MXNB",
+      "hash": "0x362ce8d0f5d7d103242e5c0406b0c857c5ad86247ad32355342bd22b3eea7e54",
+      "nonce": 106,
+      "blockNumber": 12353555,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-approve-MXN-USDC",
+      "hash": "0x15f6d87b0644054d59b006714554edf57f5205b037e4aa90a38d39c10d811d2b",
+      "nonce": 107,
+      "blockNumber": 12353556,
+      "gasLimit": "235885",
+      "gasUsed": "128323",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    },
+    {
+      "stage": "topup-add-MXN",
+      "hash": "0x4b4112b517494912d55832b6e11f3de5916c5a18bde3cab5a475095ce7fbe100",
+      "nonce": 108,
+      "blockNumber": 12353557,
+      "gasLimit": "663012",
+      "gasUsed": "497706",
+      "batchId": "topup-2026-12-17T03:18:05.142Z"
+    }
+  ],
+  "basketFinalized": false,
+  "finalizedLpiUsd": null,
+  "completedAt": "2026-12-17T03:01:28.887Z",
+  "liquidityBatches": [
+    {
+      "id": "topup-2026-12-17T03:18:05.142Z",
+      "status": "complete",
+      "baseAmount": "100",
+      "createdAt": "2026-12-17T03:18:05.143Z",
+      "pools": {
+        "ARS": {
+          "status": "complete",
+          "token": "ARST",
+          "address": "0xDbb16b66eeFAEB06e061232fb0F47A125ccbCa07",
+          "amountBase": "100.0",
+          "amountQuote": "0.1",
+          "reserveBaseBefore": "100000000",
+          "reserveQuoteBefore": "100000",
+          "reserveBaseAfter": "200000000",
+          "reserveQuoteAfter": "200000",
+          "transaction": "0x27434050138388552d72eb56990a0e5da88d5725cc83f275bb1446e660b1ea3d",
+          "blockNumber": 12353545,
+          "twapStaleAfter": true,
+          "observationCountAfter": "2"
+        },
+        "BRL": {
+          "status": "complete",
+          "token": "BRZ",
+          "address": "0x27226824A9C315E0e35080D939033ABF952B595A",
+          "amountBase": "100.0",
+          "amountQuote": "20.0",
+          "reserveBaseBefore": "100000000",
+          "reserveQuoteBefore": "20000000",
+          "reserveBaseAfter": "200000000",
+          "reserveQuoteAfter": "40000000",
+          "transaction": "0x678934e6af75dcc902447d0e2884d193369b4ca9c07507b1ce63a7bb7d6e67a1",
+          "blockNumber": 12353548,
+          "twapStaleAfter": true,
+          "observationCountAfter": "2"
+        },
+        "COP": {
+          "status": "complete",
+          "token": "COPM",
+          "address": "0xD42dF04Dd62cF25f2f08b927720557175fBC8Aec",
+          "amountBase": "100.0",
+          "amountQuote": "0.025",
+          "reserveBaseBefore": "100000000",
+          "reserveQuoteBefore": "25000",
+          "reserveBaseAfter": "200000000",
+          "reserveQuoteAfter": "50000",
+          "transaction": "0xc99f97e1dca4ce3ecb207229025c9b723696d652b422c618cd92ed9bd138a553",
+          "blockNumber": 12353551,
+          "twapStaleAfter": true,
+          "observationCountAfter": "2"
+        },
+        "CLP": {
+          "status": "complete",
+          "token": "CHLT",
+          "address": "0xFFD5fE37d36b9D01425aE4E29eB04623ed75b7cb",
+          "amountBase": "100.0",
+          "amountQuote": "0.11",
+          "reserveBaseBefore": "100000000",
+          "reserveQuoteBefore": "110000",
+          "reserveBaseAfter": "200000000",
+          "reserveQuoteAfter": "220000",
+          "transaction": "0x84c05e7d5d935ed46e870eaa645cc8f2199f884e2f36a71e9da3c77f621d4d0a",
+          "blockNumber": 12353554,
+          "twapStaleAfter": true,
+          "observationCountAfter": "2"
+        },
+        "MXN": {
+          "status": "complete",
+          "token": "MXNB",
+          "address": "0x0440520bbC4C5cAf3B98505E7a3393b0EaC333CE",
+          "amountBase": "100.0",
+          "amountQuote": "5.8",
+          "reserveBaseBefore": "100000000",
+          "reserveQuoteBefore": "5800000",
+          "reserveBaseAfter": "200000000",
+          "reserveQuoteAfter": "11600000",
+          "transaction": "0x4b4112b517494912d55832b6e11f3de5916c5a18bde3cab5a475095ce7fbe100",
+          "blockNumber": 12353557,
+          "twapStaleAfter": true,
+          "observationCountAfter": "2"
+        }
+      },
+      "updatedAt": "2026-12-17T03:21:26.293Z",
+      "completedAt": "2026-12-17T03:21:26.293Z"
+    }
+  ],
+  "updatedAt": "2026-12-17T03:31:24.000Z",
+  "finalizationSimulation": {
+    "status": "passed",
+    "simulatedAt": "2026-12-17T03:31:24.000Z",
+    "lpiPriceUsd": 0.0975975,
+    "lpiPriceUsdX1e8": "9759750",
+    "broadcast": false
+  }
+}

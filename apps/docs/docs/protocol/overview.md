@@ -1,100 +1,48 @@
 ---
-sidebar_position: 1
+sidebar_position: 2
 ---
 
 # Protocol Overview
 
-$LUKAS is the first regional Latin American basket-stable meme coin, designed to unify currency volatility across the region into a single, gravity-centered asset.
+LUKAS is a community meme-token project whose intended reference value is the project-defined LatAm Peso Index (LPI). This repository contains a testnet-oriented prototype. It does not guarantee a stable market price, collateral value, or redemption for the underlying currencies.
 
-## Vision
+## The basket reference
 
-Create a stable, accessible digital currency that represents the economic strength of Latin America while providing protection against individual currency volatility.
+The LPI calculates a weighted sum of the configured USD prices for five currencies:
 
-## Core Principles
+| Currency | Weight |
+| --- | ---: |
+| BRL | 40% |
+| MXN | 30% |
+| COP | 15% |
+| CLP | 10% |
+| ARS | 5% |
 
-### 🌎 Regional Unity
-Combining five major Latin American currencies into a single basket creates natural diversification and reduces exposure to any single economy's fluctuations.
+These weights are project-selected parameters. The LPI is not an official or independently administered foreign-exchange index. The Sepolia reference AMMs use project-owned pools with Sera test tokens; their reserve ratios are synthetic test prices, not independent FX quotes.
 
-### ⚖️ Algorithmic Stability
-The protocol uses automated stabilization mechanisms to maintain the peg to the underlying basket value.
+## Intended rebalancing flow
 
-### 🔒 Transparency
-All operations, reserves, and price feeds are verifiable on-chain.
+1. Configured price feeds provide USD prices for the basket currencies.
+2. `LatAmBasketIndex` calculates the weighted reference value.
+3. Users trade LUKAS against USDC in a Uniswap v4 pool; the market price may move away from the reference.
+4. `LukasHook` observes pool ticks and emits a deviation signal. It does not trade or change supply inside a user swap.
+5. A separately authorized keeper can call the paused-by-default `LukasRebalanceExecutor`. Above the reference, it asks the vault to mint capped LUKAS and sells it into the pool. Below the reference, it requests capped USDC, buys LUKAS, and returns the tokens to the vault to burn.
 
-### 🤝 Community-Driven
-Governance decisions are made by token holders, ensuring the protocol evolves with community needs.
+The executor checks feed freshness, TWAP history, deviation limits, trade caps, cooldown, and minimum output. Each rebalance path is atomic. This is a local source baseline; the new hook, executor, and LUKAS/USDC pool have not been deployed to Sepolia.
 
-## System Architecture
+## Components in this repository
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        PRICE LAYER                              │
-│  ┌──────────────┐    ┌─────────────────┐    ┌──────────────┐   │
-│  │ Chainlink    │───▶│ LatAmBasketIndex│───▶│ Fair Price   │   │
-│  │ Feeds        │    │ Oracle          │    │ Oracle       │   │
-│  └──────────────┘    └─────────────────┘    └──────┬───────┘   │
-└────────────────────────────────────────────────────┼───────────┘
-                                                     │
-┌────────────────────────────────────────────────────▼───────────┐
-│                       CORE PROTOCOL                             │
-│  ┌──────────────┐    ┌─────────────────┐    ┌──────────────┐   │
-│  │ LukasToken   │◀──▶│ StabilizerVault │◀──▶│ LukasHook    │   │
-│  │ (ERC-20)     │    │ (Peg Manager)   │    │ (V4 Hook)    │   │
-│  └──────────────┘    └─────────────────┘    └──────┬───────┘   │
-└────────────────────────────────────────────────────┼───────────┘
-                                                     │
-┌────────────────────────────────────────────────────▼───────────┐
-│                       TRADING LAYER                             │
-│  ┌──────────────┐    ┌─────────────────┐                       │
-│  │ Uniswap V4   │◀──▶│ LUKAS/USDC      │                       │
-│  │ PoolManager  │    │ Pool            │                       │
-│  └──────────────┘    └─────────────────┘                       │
-└────────────────────────────────────────────────────────────────┘
-                                │
-┌───────────────────────────────▼────────────────────────────────┐
-│                      USER INTERFACE                             │
-│  ┌──────────────┐    ┌─────────────────┐                       │
-│  │ Lukas SDK    │◀───│ Web App         │                       │
-│  └──────────────┘    └─────────────────┘                       │
-└────────────────────────────────────────────────────────────────┘
-```
+| Component | Role and current limit |
+| --- | --- |
+| `LukasToken` | ERC-20 token. Source version 2.0.0 is not a proxy; adopting it requires a separate deployment and migration. |
+| `LatAmBasketIndex` | Calculates the weighted USD reference and locks weights when finalized. A new composition requires a separate index version. |
+| `SyntheticPesoAMM` | Controlled test market for peso-price scenarios; not FX-backed. |
+| `LukasHook` | UUPS hook and deviation observer; the new version remains local-only. |
+| `LukasRebalanceExecutor` | Separate, paused-by-default keeper path for capped mint/sell and buy/burn actions. |
+| `StabilizerVault` | Holds collateral and handles bounded mint/burn actions. Its legacy liquidity-management methods remain incomplete. |
 
-## Key Components
+There is no user-facing basket deposit-and-redemption flow or onchain holder governance in the current implementation. Multisig ownership, timelock policy, Sepolia fork tests, and live-chain address checks remain deployment gates.
 
-| Component | Purpose |
-|-----------|---------|
-| **LukasToken** | ERC-20 token with mint/burn capabilities |
-| **LatAmBasketIndex** | Oracle aggregating 5 LatAm currency prices |
-| **StabilizerVault** | Manages peg stabilization operations |
-| **LukasHook** | Uniswap V4 hook for automated stabilization |
-| **Lukas SDK** | TypeScript library for protocol interaction |
+## Deployment status
 
-## How It Works
-
-1. **Price Discovery**: The LatAmBasketIndex oracle aggregates real-time prices from Chainlink feeds for BRL, MXN, COP, CLP, and ARS
-2. **Fair Value Calculation**: Weighted average determines the fair LUKAS price in USD
-3. **Market Trading**: Users trade LUKAS/USDC on Uniswap V4 pools
-4. **Peg Monitoring**: The LukasHook monitors price deviations from fair value
-5. **Stabilization**: When deviation exceeds threshold, the StabilizerVault mints or burns tokens to restore peg
-
-## Network Support
-
-| Network | Status | Contracts | Use Case |
-|---------|--------|-----------|----------|
-| Polygon Amoy | ✅ Live | 5 deployed | Primary testnet |
-| Sepolia | ✅ Live | 5 deployed | Ethereum testnet |
-| Ethereum Mainnet | 🔴 Not Live | — | Future production |
-| Polygon Mainnet | 🚧 Coming | — | Production deployment |
-
-## Current Version
-
-- **Protocol**: v0.2.35
-- **SDK**: @lukas-protocol/sdk v0.2.35
-- **Last Updated**: December 19, 2025
-
-## Quick Links
-
-- [Tokenomics](./tokenomics) - Token distribution and economics
-- [Architecture](./architecture) - Technical deep-dive
-- [Roadmap](./roadmap) - Development timeline
-- [Integrations](./integrations) - Partner technologies
+The repository records a legacy simplified hook and older contract addresses on Amoy and Sepolia. These records have not all been re-queried against the live chains. Sepolia also has recorded synthetic peso-token reference pools, while the new basket still awaits finalization and the new hook/executor/pool are not deployed. See [contract deployment status](../contracts/deployment), [Sepolia peso pools](../contracts/sepolia-peso-pools), and [hook and rebalancing design](../contracts/hook-upgradeability-and-rebalancing).

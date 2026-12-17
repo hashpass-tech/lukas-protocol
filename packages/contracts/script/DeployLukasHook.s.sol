@@ -3,64 +3,55 @@ pragma solidity ^0.8.24;
 
 import {Script, console} from "forge-std/Script.sol";
 import {LukasHook} from "../src/LukasHook.sol";
+import {LukasHookProxyFactory} from "../src/deployment/LukasHookProxyFactory.sol";
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
 
-/**
- * @notice Deploy script for LukasHook
- * 
- * NOTE: Uniswap V4 hooks require the contract address to have specific bits set
- * based on the hook permissions. The hook address validation happens in the
- * BaseHook constructor via validateHookAddress().
- * 
- * If deployment fails with "HookAddressNotValid", it means the deployed address
- * doesn't match the required bit pattern for the declared permissions.
- * 
- * Solutions:
- * 1. Use CREATE2 with a salt that produces a valid address (complex)
- * 2. Adjust hook permissions to match the deployed address (not ideal)
- * 3. Use a hook factory that deploys with CREATE2 (recommended for production)
- * 
- * For testing, we can use a simpler approach: deploy without the validation
- * or use a hook factory pattern.
- */
+/// @notice Deploys a locked implementation and an atomically initialized,
+///         CREATE2-mined ERC-1967 proxy with the required v4 permission bits.
 contract DeployLukasHook is Script {
-    // Addresses from deployments.json (CORRECT)
-    address constant LUKAS_TOKEN = 0x63524b53983960231b7b86CDEdDf050Ceb9263Cb;
-    address constant STABILIZER_VAULT = 0x5c5BC89db3f3e3e3e3e3E3E3e3E3e3E3E3e3e3e3;
-    address constant USDC = 0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582;
-    address constant POOL_MANAGER = 0x48411eFDE2D053B2Fa9456d91dad8a9BE7a1574E;
-    address constant BASKET_INDEX = 0x1Dccf1fB82946a293E03036e85edc2139cba1541;
+    uint160 private constant PERMISSION_MASK = (1 << 14) - 1;
+    uint160 private constant REQUIRED_PERMISSIONS = (1 << 13) | (1 << 6);
+    uint256 private constant MAX_SALT_ATTEMPTS = 500_000;
 
-    function run() public {
+    function run() external {
+        address poolManager = vm.envAddress("LUKAS_POOL_MANAGER");
+        address basketIndex = vm.envAddress("LUKAS_BASKET_INDEX");
+        address stabilizerVault = vm.envAddress("LUKAS_STABILIZER_VAULT");
+        address lukasToken = vm.envAddress("LUKAS_TOKEN");
+        address usdcToken = vm.envAddress("LUKAS_USDC");
+        address hookOwner = vm.envAddress("LUKAS_HOOK_OWNER");
+
         vm.startBroadcast();
+        LukasHook implementation = new LukasHook(IPoolManager(poolManager));
+        LukasHookProxyFactory factory = new LukasHookProxyFactory();
 
-        console.log("Attempting to deploy LukasHook...");
-        console.log("PoolManager:", POOL_MANAGER);
-        console.log("BasketIndex:", BASKET_INDEX);
-        console.log("StabilizerVault:", STABILIZER_VAULT);
-        console.log("LukasToken:", LUKAS_TOKEN);
-        console.log("USDC:", USDC);
-
-        // Deploy LukasHook
-        // Note: This may fail if the deployed address doesn't match hook permissions
-        try new LukasHook(
-            IPoolManager(POOL_MANAGER),
-            BASKET_INDEX,
-            STABILIZER_VAULT,
-            LUKAS_TOKEN,
-            USDC
-        ) returns (LukasHook lukasHook) {
-            console.log("LukasHook deployed successfully at:", address(lukasHook));
-        } catch Error(string memory reason) {
-            console.log("Deployment failed with reason:", reason);
-            console.log("");
-            console.log("This is likely due to Uniswap V4 hook address validation.");
-            console.log("The deployed address must have specific bits set based on hook permissions.");
-            console.log("");
-            console.log("Workaround: Use a hook factory with CREATE2 to deploy at a valid address.");
-            revert(reason);
-        }
-
+        bytes memory initializationCall =
+            abi.encodeCall(LukasHook.initialize, (basketIndex, stabilizerVault, lukasToken, usdcToken, hookOwner));
+        bytes32 salt = _findSalt(factory, address(implementation), initializationCall);
+        address proxy = factory.deploy(address(implementation), initializationCall, salt);
         vm.stopBroadcast();
+
+        console.log("LukasHook implementation:", address(implementation));
+        console.log("LukasHook proxy:", proxy);
+        console.log("Proxy factory:", address(factory));
+        console.logBytes32(salt);
+        console.log("Hook permissions:", uint256(uint160(proxy) & PERMISSION_MASK));
+        console.log("Hook owner:", hookOwner);
+    }
+
+    function _findSalt(LukasHookProxyFactory factory, address implementation, bytes memory initializationCall)
+        private
+        view
+        returns (bytes32)
+    {
+        bytes32 initCodeHash = factory.proxyInitCodeHash(implementation, initializationCall);
+        for (uint256 nonce; nonce < MAX_SALT_ATTEMPTS; ++nonce) {
+            bytes32 salt = keccak256(abi.encode(block.chainid, address(factory), nonce));
+            address candidate = address(
+                uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(factory), salt, initCodeHash))))
+            );
+            if ((uint160(candidate) & PERMISSION_MASK) == REQUIRED_PERMISSIONS) return salt;
+        }
+        revert("LukasHook CREATE2 salt search exhausted");
     }
 }

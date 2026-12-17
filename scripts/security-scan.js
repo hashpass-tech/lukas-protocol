@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { spawnSync } = require('child_process');
 
 // ANSI color codes
 const colors = {
@@ -36,6 +36,10 @@ const SENSITIVE_PATTERNS = [
       /txHash/i,  // Exclude transaction hashes
       /transactionHash/i,  // Exclude transaction hashes
       /blockHash/i,  // Exclude block hashes
+      /etherscan\.io\/tx\//i,  // Public transaction hashes in explorer links
+      /transaction hashes?/i,  // Public transaction hashes documented as deployment evidence
+      /lastLiquidityTopUpTransaction/i,  // Public transaction hash recorded in pool history
+      /faucetClaimHash|LUKAS_HOOK_STORAGE/,  // Public function selector and Solidity storage-slot constants
       /bytecode/i,  // Exclude bytecode
       /deployedBytecode/i,  // Exclude deployed bytecode
       /\.json:/,  // Exclude JSON build artifacts
@@ -197,9 +201,7 @@ const EXCLUDED_PATTERNS = [
 function getStagedFiles() {
   try {
     // Get staged files with their status
-    const output = execSync('git diff --cached --name-status', {
-      encoding: 'utf8',
-    }).trim();
+    const output = runGit(['diff', '--cached', '--name-status']).trim();
     
     if (!output) {
       return [];
@@ -236,10 +238,7 @@ function checkEnvFiles() {
     if (fs.existsSync(envFile)) {
       try {
         // Check if file is tracked by git
-        execSync(`git ls-files --error-unmatch ${envFile}`, {
-          encoding: 'utf8',
-          stdio: 'pipe'
-        });
+        runGit(['ls-files', '--error-unmatch', envFile]);
         
         // If we get here, file IS tracked (bad!)
         findings.push({
@@ -292,8 +291,18 @@ function scanFile(filePath) {
                 excludePattern.test(line)
               );
             }
+            const previousLine = lineNum > 0 ? lines[lineNum - 1] : '';
+            if (
+              /ERC1967_IMPLEMENTATION_SLOT\s*=\s*$/.test(previousLine) &&
+              /^\s*0x[a-fA-F0-9]{64};\s*$/.test(line)
+            ) {
+              shouldExclude = true;
+            }
 
             if (!shouldExclude) {
+              // A line can match both prefixed and unprefixed key patterns.
+              if (findings.some(finding => finding.line === lineNum + 1 && finding.type === name)) return;
+
               // Extract the matched content (truncate if too long)
               const matchedContent = matches[0].length > 50 
                 ? matches[0].substring(0, 50) + '...' 
@@ -376,14 +385,21 @@ function getAllFiles() {
   try {
     // Scan repository files and pending non-ignored files, not node_modules,
     // build output, or local secrets excluded by .gitignore.
-    const output = execSync('git ls-files --cached --others --exclude-standard', {
-      encoding: 'utf8',
-    }).trim();
+    const output = runGit(['ls-files', '--cached', '--others', '--exclude-standard']).trim();
 
     return output ? output.split('\n') : [];
   } catch (error) {
     return [];
   }
+}
+
+function runGit(args) {
+  const result = spawnSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  // In restricted workspaces a successful child can still carry an EPERM
+  // warning; its explicit exit status and captured output remain authoritative.
+  if (result.status === 0) return result.stdout || '';
+  if (result.error) throw result.error;
+  throw new Error(`git ${args[0]} exited with status ${result.status}`);
 }
 
 // Main scan function
@@ -484,9 +500,7 @@ function main() {
       log(`  🔴 ${finding.file}:${finding.line || '?'}`, colors.red);
       log(`     Type: ${finding.type}`, colors.red);
       log(`     Severity: ${finding.severity}`, colors.red);
-      if (finding.preview) {
-        log(`     Preview: ${finding.preview}`, colors.red);
-      }
+      if (finding.preview) log('     Matched content redacted; inspect the file locally.', colors.red);
       log('', colors.reset);
     });
     log(`\n⚠️  Found ${criticalFindings.length} critical issue(s)!`, colors.red);
@@ -500,9 +514,7 @@ function main() {
       log(`  🟠 ${finding.file}:${finding.line || '?'}`, colors.yellow);
       log(`     Type: ${finding.type}`, colors.yellow);
       log(`     Severity: ${finding.severity}`, colors.yellow);
-      if (finding.preview) {
-        log(`     Preview: ${finding.preview}`, colors.yellow);
-      }
+      if (finding.preview) log('     Matched content redacted; inspect the file locally.', colors.yellow);
       log('', colors.reset);
     });
     log(`\n⚠️  Found ${highFindings.length} high severity issue(s)!`, colors.yellow);
@@ -515,9 +527,7 @@ function main() {
     mediumFindings.forEach(finding => {
       log(`  🟡 ${finding.file}:${finding.line || '?'}`, colors.yellow);
       log(`     Type: ${finding.type}`, colors.yellow);
-      if (finding.preview) {
-        log(`     Preview: ${finding.preview}`, colors.yellow);
-      }
+      if (finding.preview) log('     Matched content redacted; inspect the file locally.', colors.yellow);
       log('', colors.reset);
     });
     log(`\nFound ${mediumFindings.length} medium severity issue(s).`, colors.yellow);
