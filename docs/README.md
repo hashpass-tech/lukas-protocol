@@ -95,24 +95,11 @@ This is a **Turborepo** monorepo containing:
 
 ---
 
-## 📋 Latest Changes (v0.2.47)
+## 📋 Latest Changes (v0.2.48)
 
-### Added
+### Features
 
-- Add local full-cycle LUKAS rebalancing coverage for basket-price changes, LUKAS buys and sells, and basket-weight updates.
-- Add a UUPS hook implementation, permission-checked proxy factory, and operator-driven rebalance executor for testnet evaluation.
-- Add named Foundry-keystore deployment paths for the token, vault, hook, peso pools, hooked LUKAS/USDC pool, and bounded swap smoke test. Scripts are prepared for simulation; no new Sepolia contracts or swaps were broadcast.
-
-### Changed
-
-- Update the contracts dashboard to label historical Sepolia records as legacy where they do not match current source, and show new source components as undeployed until verified.
-- Improve contract dashboard card layout controls and localize the updated contract documentation in Spanish and Portuguese.
-
-### Fixed
-
-- Keep the Sepolia basket marked unfinalized and distinguish local test results from live network evidence.
-- Make security-scan findings redact matched content and recognize documented transaction hashes and fixed storage-slot constants as public values.
-- Prevent successful child processes from being treated as failures when the workspace reports a spurious process-start warning.
+* add testnet rebalancing and locale documentation ([4f43d81](https://github.com/hashpass-tech/lukas-protocol/commit/4f43d8133686a04c45b23ed30c071a33b9aebd4b))
 
 For full version history, see [CHANGELOG.md](./CHANGELOG.md) and [GitHub releases](https://github.com/hashpass-tech/lukas-protocol/releases)
 
