@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # Archive Old Documentation Utility
-# Moves old markdown files from root to .archive/guides/
-# Keeps only critical files in root
+# Moves stray markdown files from root to .archive/guides/
+# Project documentation belongs in the relevant docs/ directory.
 
 set -e
 
@@ -11,11 +11,8 @@ echo "Repository Documentation Cleanup"
 echo "=========================================="
 echo ""
 
-# Define critical files to keep in root (whitelist)
+# Documentation is grouped under docs/ directories; keep no markdown files at the repository root.
 CRITICAL_FILES=(
-    "README.md"
-    "CHANGELOG.md"
-    "VERSIONING.md"
     "LICENSE"
     "CONTRIBUTING.md"
     "CODE_OF_CONDUCT.md"
@@ -119,12 +116,11 @@ fi
 
 cat >> .archive/ARCHIVED_GUIDES_INDEX.md << 'EOF'
 
-## Critical Files Remaining in Root
+## Documentation Locations
 
-- README.md - Main project documentation
-- CHANGELOG.md - Version history
-- VERSIONING.md - Versioning guidelines
-- LICENSE - Project license
+- `docs/` - Project-wide documentation and release history
+- `packages/*/docs/` - Package-specific documentation
+- `apps/*/docs/` - App-specific documentation
 
 ## Archive Location
 

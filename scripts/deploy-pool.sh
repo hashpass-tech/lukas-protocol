@@ -15,19 +15,16 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-# Check if PRIVATE_KEY is set
-if [ -z "$PRIVATE_KEY" ]; then
-    echo -e "${RED}✗ PRIVATE_KEY environment variable not set${NC}"
+# Check encrypted account configuration
+if [ -z "$DEPLOYER_KEYSTORE" ] || [ -z "$DEPLOYER_ADDRESS" ]; then
+    echo -e "${RED}✗ DEPLOYER_KEYSTORE or DEPLOYER_ADDRESS not set${NC}"
     echo ""
-    echo "Please set your private key:"
-    echo "  export PRIVATE_KEY=your_private_key_here"
-    echo ""
-    echo "Or create a .env file in packages/contracts with:"
-    echo "  PRIVATE_KEY=your_private_key_here"
+    echo "Import your key interactively: cast wallet import lukas-deployer --interactive"
+    echo "Then set DEPLOYER_KEYSTORE=lukas-deployer and DEPLOYER_ADDRESS=0x..."
     exit 1
 fi
 
-echo -e "${GREEN}✓ PRIVATE_KEY is set${NC}"
+echo -e "${GREEN}✓ Encrypted account selected: $DEPLOYER_KEYSTORE${NC}"
 
 # Set RPC URL
 AMOY_RPC_URL="https://rpc-amoy.polygon.technology"
@@ -48,7 +45,7 @@ echo "----------------------------------------"
 forge script script/InitializeLukasPoolCorrect.s.sol:InitializeLukasPoolCorrect \
   --rpc-url $AMOY_RPC_URL \
   --broadcast \
-  --private-key $PRIVATE_KEY \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   -vvv
 
 if [ $? -eq 0 ]; then
@@ -63,7 +60,7 @@ echo "----------------------------------------"
 forge script script/ProvideLiquidityCorrect.s.sol:ProvideLiquidityCorrect \
   --rpc-url $AMOY_RPC_URL \
   --broadcast \
-  --private-key $PRIVATE_KEY \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   -vvv
 
 if [ $? -eq 0 ]; then

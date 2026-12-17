@@ -11,12 +11,14 @@ import React from 'react';
 import { Contract } from '@/types/contracts';
 import ContractCard from './ContractCard';
 import { AlertCircle } from 'lucide-react';
+import ViewToggle from './ViewToggle';
 
 interface ContractRegistryViewProps {
   contracts: Contract[];
   onSelectContract: (contractId: string) => void;
   isLoading?: boolean;
   layoutView?: 'grid' | 'list' | 'compact';
+  onLayoutViewChange?: (view: 'grid' | 'list' | 'compact') => void;
 }
 
 export default function ContractRegistryView({
@@ -24,6 +26,7 @@ export default function ContractRegistryView({
   onSelectContract,
   isLoading,
   layoutView = 'grid',
+  onLayoutViewChange,
 }: ContractRegistryViewProps) {
   if (isLoading) {
     return (
@@ -73,7 +76,13 @@ export default function ContractRegistryView({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {onLayoutViewChange && (
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">{contracts.length} contracts · choose a card layout</p>
+          <ViewToggle currentView={layoutView} onViewChange={onLayoutViewChange} />
+        </div>
+      )}
       {Object.entries(groupedContracts).map(([category, categoryContracts]) => (
         <div key={category}>
           <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">

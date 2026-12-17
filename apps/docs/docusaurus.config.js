@@ -8,15 +8,12 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import fs from 'fs';
 import path from 'path';
 
-// Read root version.json at build time
-let publicVersion = '0.0.0';
-try {
-  const root = path.resolve(__dirname, '..', '..');
-  const v = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
-  publicVersion = v.version || publicVersion;
-} catch (e) {
-  // fallback left as default
-}
+// The repository package is the source of truth for the web and docs release.
+const root = path.resolve(__dirname, '..', '..');
+const projectVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+const sdkVersion = JSON.parse(
+  fs.readFileSync(path.join(root, 'packages', 'lukas-sdk', 'package.json'), 'utf8'),
+).version;
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -30,12 +27,22 @@ const config = {
   organizationName: 'lukas-latam',
   projectName: 'lukas-docs',
 
+  customFields: {
+    projectVersion,
+    sdkVersion,
+  },
+
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',
 
   i18n: {
     defaultLocale: 'en',
     locales: ['en', 'es', 'pt'],
+    localeConfigs: {
+      en: {label: 'English', htmlLang: 'en-US'},
+      es: {label: 'Español', htmlLang: 'es'},
+      pt: {label: 'Português (Brasil)', htmlLang: 'pt-BR'},
+    },
   },
 
   presets: [
@@ -143,7 +150,7 @@ const config = {
         copyright: `
             <div style="display:flex;flex-direction:column;align-items:center;gap:0.25em;">
             <span>Copyright © ${new Date().getFullYear()} $LUKAS. Built with Docusaurus.</span>
-            <span id="docs-version" style="font-size:0.95em;opacity:0.7;">v${publicVersion}</span>
+            <span id="docs-version" style="font-size:0.95em;opacity:0.7;">v${projectVersion}</span>
           </div>
           <script>
             (function() {

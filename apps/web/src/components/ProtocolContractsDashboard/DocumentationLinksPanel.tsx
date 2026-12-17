@@ -21,23 +21,46 @@ interface DocumentationLinksPanelProps {
   contract: Contract;
 }
 
-// Documentation links mapping
-const DOCUMENTATION_LINKS = {
+const DOCS_ROOT = 'https://lukas-latam.com/documentation/docs/contracts/';
+const REPOSITORY_ROOT = 'https://github.com/hashpass-tech/lukas-protocol/blob/main/';
+
+// Keep contract cards linked to the documentation and source paths in this repo.
+const DOCUMENTATION_LINKS: Record<string, { docs: string; github: string }> = {
   StabilizerVault: {
-    docs: 'https://docs.lukas.lat/contracts/stabilizer-vault',
-    github: 'https://github.com/lukas-protocol/contracts/blob/main/src/StabilizerVault.sol',
+    docs: `${DOCS_ROOT}deployments`,
+    github: `${REPOSITORY_ROOT}packages/contracts/src/StabilizerVault.sol`,
   },
   MinimalPoolManager: {
-    docs: 'https://docs.lukas.lat/contracts/minimal-pool-manager',
-    github: 'https://github.com/lukas-protocol/contracts/blob/main/src/MinimalPoolManager.sol',
+    docs: `${DOCS_ROOT}deployment`,
+    github: `${REPOSITORY_ROOT}packages/contracts/src/MinimalPoolManager.sol`,
   },
   LukasToken: {
-    docs: 'https://docs.lukas.lat/contracts/lukas-token',
-    github: 'https://github.com/lukas-protocol/contracts/blob/main/src/LukasToken.sol',
+    docs: `${DOCS_ROOT}deployment`,
+    github: `${REPOSITORY_ROOT}packages/contracts/src/LukasToken.sol`,
   },
   LukasHook: {
-    docs: 'https://docs.lukas.lat/contracts/lukas-hook',
-    github: 'https://github.com/lukas-protocol/contracts/blob/main/src/LukasHook.sol',
+    docs: `${DOCS_ROOT}deployments`,
+    github: `${REPOSITORY_ROOT}packages/contracts/src/LukasHookSimplified.sol`,
+  },
+  'LukasHook (UUPS Source)': {
+    docs: `${DOCS_ROOT}hook-upgradeability-and-rebalancing`,
+    github: `${REPOSITORY_ROOT}packages/contracts/src/LukasHook.sol`,
+  },
+  LukasRebalanceExecutor: {
+    docs: `${DOCS_ROOT}hook-upgradeability-and-rebalancing`,
+    github: `${REPOSITORY_ROOT}packages/contracts/src/LukasRebalanceExecutor.sol`,
+  },
+  LukasTestLiquidityManager: {
+    docs: `${DOCS_ROOT}deployment`,
+    github: `${REPOSITORY_ROOT}packages/contracts/src/testing/LukasTestLiquidityManager.sol`,
+  },
+  'LUKAS/USDC v4 Pool': {
+    docs: `${DOCS_ROOT}deployment`,
+    github: `${REPOSITORY_ROOT}packages/contracts/script/DeployLukasSwapStack.s.sol`,
+  },
+  'Uniswap v4 PoolManager': {
+    docs: 'https://developers.uniswap.org/docs/protocols/v4/deployments',
+    github: 'https://github.com/Uniswap/v4-core/blob/main/src/PoolManager.sol',
   },
 };
 
@@ -49,27 +72,30 @@ interface LinkItem {
 }
 
 export default function DocumentationLinksPanel({ contract }: DocumentationLinksPanelProps) {
-  const contractDocs = DOCUMENTATION_LINKS[contract.name as keyof typeof DOCUMENTATION_LINKS];
+  const contractDocs = DOCUMENTATION_LINKS[contract.name] ?? {
+    docs: `${DOCS_ROOT}deployments`,
+    github: `${REPOSITORY_ROOT}packages/contracts`,
+  };
 
   const links: LinkItem[] = [
     {
       icon: <BookOpen className="w-5 h-5" />,
       label: 'Documentation',
-      url: contractDocs?.docs || `https://docs.lukas.lat/contracts/${contract.name.toLowerCase()}`,
+      url: contractDocs.docs,
       description: 'Read the contract documentation and usage guide',
     },
     {
       icon: <Code className="w-5 h-5" />,
       label: 'Source Code',
-      url: contractDocs?.github || `https://github.com/lukas-protocol/contracts/blob/main/src/${contract.name}.sol`,
+      url: contractDocs.github,
       description: 'View the contract source code on GitHub',
     },
-    {
+    ...(contract.deployment.address ? [{
       icon: <FileText className="w-5 h-5" />,
       label: 'ABI',
       url: `https://api.etherscan.io/api?module=contract&action=getabi&address=${contract.deployment.address}`,
       description: 'Download the contract ABI for integration',
-    },
+    }] : []),
   ];
 
   return (
@@ -113,7 +139,7 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
         <div className="space-y-3">
           {/* Protocol Overview */}
           <a
-            href="https://docs.lukas.lat/protocol/overview"
+            href="https://lukas-latam.com/documentation/docs/protocol/overview"
             target="_blank"
             rel="noopener noreferrer"
             className="group flex items-center justify-between bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-purple-500 hover:bg-slate-800/50 transition-all"
@@ -132,7 +158,7 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
 
           {/* Contract Interactions */}
           <a
-            href="https://docs.lukas.lat/protocol/interactions"
+            href="https://lukas-latam.com/documentation/docs/protocol/architecture"
             target="_blank"
             rel="noopener noreferrer"
             className="group flex items-center justify-between bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-purple-500 hover:bg-slate-800/50 transition-all"
@@ -151,7 +177,7 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
 
           {/* Deployment Guide */}
           <a
-            href="https://docs.lukas.lat/deployment/guide"
+            href="https://lukas-latam.com/documentation/docs/contracts/deployment"
             target="_blank"
             rel="noopener noreferrer"
             className="group flex items-center justify-between bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-purple-500 hover:bg-slate-800/50 transition-all"

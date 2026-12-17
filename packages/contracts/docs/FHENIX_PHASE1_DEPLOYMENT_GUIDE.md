@@ -114,7 +114,8 @@ export FHENIX_ENCRYPTED_PATH_ENABLED=false
 
 # Set network configuration
 export RPC_URL="https://mainnet.infura.io/v3/YOUR_KEY"
-export PRIVATE_KEY="0x..." # Deployer private key (from secure storage)
+export DEPLOYER_KEYSTORE="lukas-deployer"
+export DEPLOYER_ADDRESS="0xYourPublicDeployerAddress"
 export ETHERSCAN_API_KEY="..." # For verification
 ```
 
@@ -130,7 +131,7 @@ forge build
 # Simulate deployment (dry run)
 forge script script/DeployFhenixPhase1.s.sol:DeployFhenixPhase1 \
   --rpc-url $RPC_URL \
-  --private-key $PRIVATE_KEY \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --verify \
   --verifier etherscan \
   --etherscan-api-key $ETHERSCAN_API_KEY \
@@ -143,7 +144,7 @@ forge script script/DeployFhenixPhase1.s.sol:DeployFhenixPhase1 \
 # Deploy to Sepolia for final validation
 forge script script/DeployFhenixPhase1.s.sol:DeployFhenixPhase1 \
   --rpc-url https://sepolia.infura.io/v3/YOUR_KEY \
-  --private-key $PRIVATE_KEY \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   --verify \
   --verifier etherscan \
@@ -167,7 +168,7 @@ forge test --match-path "test/fhenix/**" \
 # Deploy to mainnet (production)
 forge script script/DeployFhenixPhase1.s.sol:DeployFhenixPhase1 \
   --rpc-url $RPC_URL \
-  --private-key $PRIVATE_KEY \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   --verify \
   --verifier etherscan \

@@ -40,7 +40,7 @@
   },
   "files": [
     "dist",
-    "README.md",
+    "docs/README.md",
     "LICENSE"
   ],
   "scripts": {

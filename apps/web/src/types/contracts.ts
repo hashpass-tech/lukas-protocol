@@ -41,7 +41,7 @@ export enum Network {
  * Deployment information
  */
 export interface Deployment {
-  address: string;
+  address: string | null;
   block: number;
   network: Network;
   timestamp: string;
@@ -176,11 +176,22 @@ export interface Contract {
   category: string;
   description: string;
   deployment: {
-    address: string;
+    address: string | null;
     block: number;
     network: string;
     timestamp: string;
     deployer: string;
+    transactionHash?: string;
+  };
+  marketReference?: {
+    currency: string;
+    tokenSymbol: string;
+    ammAddress: string;
+    quoteTokenAddress: string;
+    feedAddress: string;
+    basketWeightBps: number;
+    recordStatus: string;
+    recordUpdatedAt: string;
   };
   state: {
     status: string;

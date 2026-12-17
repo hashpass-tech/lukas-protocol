@@ -75,15 +75,25 @@ contract LukasTokenTest is Test {
         token.mint(user2, 100e18);
     }
 
-    function test_MinterCanBurn() public {
+    function test_MinterCannotBurnFromAnotherHolder() public {
         token.setMinter(minter);
         token.transfer(user1, 100e18);
         
         vm.prank(minter);
+        vm.expectRevert(LukasToken.Unauthorized.selector);
         token.burn(user1, 50e18);
+    }
+
+    function test_MinterCanBurnItsOwnBalance() public {
+        token.setMinter(minter);
+        vm.prank(minter);
+        token.mint(minter, 100e18);
+
+        vm.prank(minter);
+        token.burn(minter, 50e18);
         
-        assertEq(token.balanceOf(user1), 50e18);
-        assertEq(token.totalSupply(), 1_000_000e18 - 50e18);
+        assertEq(token.balanceOf(minter), 50e18);
+        assertEq(token.totalSupply(), 1_000_000e18 + 50e18);
     }
 
     function test_BurnFrom() public {
@@ -110,5 +120,10 @@ contract LukasTokenTest is Test {
         vm.prank(user1);
         vm.expectRevert(LukasToken.InsufficientBalance.selector);
         token.transfer(user2, 100e18);
+    }
+
+    function test_TransferToZeroAddressReverts() public {
+        vm.expectRevert(LukasToken.ZeroAddress.selector);
+        token.transfer(address(0), 1e18);
     }
 }

@@ -7,6 +7,9 @@
  */
 
 import { ethers } from 'ethers';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 // Contract addresses on Amoy
 const LUKAS_TOKEN = '0xaee0f26589a21ba4547765f630075262f330f1cb';
@@ -25,6 +28,63 @@ interface DeploymentResult {
 }
 
 const deployments: DeploymentResult[] = [];
+
+async function promptKeystorePassword(): Promise<string> {
+  if (!process.stdin.isTTY || !process.stdin.setRawMode) {
+    throw new Error('Run this deployment in an interactive terminal to unlock the encrypted account.');
+  }
+
+  return new Promise((resolve, reject) => {
+    const stdin = process.stdin;
+    let password = '';
+    process.stdout.write('Keystore password: ');
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdin.setEncoding('utf8');
+
+    const cleanup = () => {
+      stdin.setRawMode(false);
+      stdin.pause();
+      stdin.removeListener('data', onData);
+      process.stdout.write('\n');
+    };
+    const onData = (chunk: string) => {
+      for (const character of chunk) {
+        if (character === '\u0003') {
+          cleanup();
+          reject(new Error('Password entry cancelled.'));
+          return;
+        }
+        if (character === '\r' || character === '\n') {
+          cleanup();
+          resolve(password);
+          return;
+        }
+        if (character === '\u007f' || character === '\b') {
+          password = password.slice(0, -1);
+        } else {
+          password += character;
+        }
+      }
+    };
+    stdin.on('data', onData);
+  });
+}
+
+async function loadEncryptedSigner(provider: ethers.JsonRpcProvider): Promise<ethers.Wallet> {
+  const accountName = process.env.DEPLOYER_KEYSTORE;
+  if (!accountName) throw new Error('Set DEPLOYER_KEYSTORE to the imported Foundry account name.');
+
+  const keystorePath = process.env.DEPLOYER_KEYSTORE_PATH
+    || join(homedir(), '.foundry', 'keystores', accountName);
+  const keystoreJson = await readFile(keystorePath, 'utf8');
+  const wallet = await ethers.Wallet.fromEncryptedJson(keystoreJson, await promptKeystorePassword());
+  const expectedAddress = process.env.DEPLOYER_ADDRESS?.toLowerCase();
+  if (expectedAddress && wallet.address.toLowerCase() !== expectedAddress) {
+    throw new Error('The selected keystore does not match DEPLOYER_ADDRESS.');
+  }
+  return wallet.connect(provider);
+}
 
 /**
  * Deploy LatAmBasketIndex Oracle
@@ -284,13 +344,7 @@ async function main() {
 
   // Get signer
   const provider = new ethers.JsonRpcProvider(process.env.AMOY_RPC_URL || 'https://rpc-amoy.polygon.technology');
-  const privateKey = process.env.PRIVATE_KEY;
-  
-  if (!privateKey) {
-    throw new Error('PRIVATE_KEY environment variable not set');
-  }
-  
-  const signer = new ethers.Wallet(privateKey, provider);
+  const signer = await loadEncryptedSigner(provider);
   const signerAddress = await signer.getAddress();
   
   console.log(`📍 Deploying from: ${signerAddress}`);

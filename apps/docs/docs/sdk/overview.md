@@ -1,6 +1,8 @@
 # Lukas SDK Overview
 
-**Current Version:** v0.2.22 | [npm](https://www.npmjs.com/package/@lukas-protocol/sdk) | [GitHub](https://github.com/hashpass-tech/lukas-protocol/tree/main/packages/lukas-sdk)
+import SDKVersion from '@site/src/components/SDKVersion';
+
+**Current Version:** <SDKVersion /> | [npm](https://www.npmjs.com/package/@lukas-protocol/sdk) | [GitHub](https://github.com/hashpass-tech/lukas-protocol/tree/main/packages/lukas-sdk)
 
 The Lukas SDK is a comprehensive TypeScript library that provides developers with a clean, type-safe interface for interacting with the Lukas Protocol smart contracts.
 
@@ -12,9 +14,11 @@ The Lukas SDK abstracts the complexity of direct blockchain interactions while m
 
 | Network | Chain ID | Status |
 |---------|----------|--------|
-| Polygon Amoy Testnet | 80002 | ✅ Live |
-| Sepolia Testnet | 11155111 | ✅ Live |
-| Polygon Mainnet | 137 | 🚧 Coming Soon |
+| Polygon Amoy Testnet | 80002 | Configured; deployment records are historical and need live verification |
+| Sepolia Testnet | 11155111 | Configured with legacy addresses; live state needs verification |
+| Polygon Mainnet | 137 | Network config only; LUKAS contract addresses are placeholders |
+
+The SDK also contains templates for other chains, but those use placeholder contract addresses. A network entry does not mean LUKAS contracts are deployed or verified there.
 
 ## Key Features
 
@@ -83,7 +87,7 @@ Manages wallet provider abstraction and signer detection.
 
 Ready to start building? Check out the [Installation Guide](./installation.md) to get started with the Lukas SDK.
 
-## Recent Updates (v0.2.22)
+## Changes in v0.2.22
 
 - **Fixed:** ReactCurrentDispatcher error in Next.js and SSR environments
 - **Fixed:** Hydration mismatch issues with React context

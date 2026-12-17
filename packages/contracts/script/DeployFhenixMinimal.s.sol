@@ -11,7 +11,7 @@ import "../src/fhenix/core/FhenixEncryptionManager.sol";
  * Usage:
  *   forge script script/DeployFhenixMinimal.s.sol:DeployFhenixMinimal \
  *     --rpc-url <RPC_URL> \
- *     --private-key <PRIVATE_KEY> \
+ *     --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
  *     --broadcast
  */
 contract DeployFhenixMinimal is Script {

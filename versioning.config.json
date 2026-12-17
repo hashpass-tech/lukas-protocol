@@ -1,7 +1,7 @@
 {
   "rootPackageJson": "package.json",
   "packages": ["apps/web", "apps/docs"],
-  "changelogFile": "CHANGELOG.md",
+  "changelogFile": "docs/CHANGELOG.md",
   "conventionalCommits": true,
   "syncDependencies": false,
   "ignorePackages": ["lukas-sdk", "legal-content", "contracts"],

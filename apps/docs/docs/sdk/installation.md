@@ -1,8 +1,10 @@
 # Installation
 
+import SDKVersion from '@site/src/components/SDKVersion';
+
 This guide will help you install and set up the Lukas SDK in your project.
 
-**Current Version:** v0.2.22
+**Current Version:** <SDKVersion />
 
 ## Prerequisites
 
@@ -17,13 +19,13 @@ Install the Lukas SDK using your preferred package manager:
 
 ```bash
 # Using npm
-npm install @lukas-protocol/sdk@^0.2.22
+npm install @lukas-protocol/sdk
 
 # Using yarn
-yarn add @lukas-protocol/sdk@^0.2.22
+yarn add @lukas-protocol/sdk
 
 # Using pnpm
-pnpm add @lukas-protocol/sdk@^0.2.22
+pnpm add @lukas-protocol/sdk
 ```
 
 ## Peer Dependencies

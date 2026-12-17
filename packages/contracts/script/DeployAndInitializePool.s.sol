@@ -31,14 +31,13 @@ contract DeployAndInitializePool is Script {
     uint256 constant USDC_AMOUNT = 976000; // 0.976 USDC (6 decimals)
 
     function run() public {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-        address deployer = vm.addr(deployerPrivateKey);
+        address deployer = vm.envAddress("DEPLOYER_ADDRESS");
 
         console.log("=== LUKAS/USDC Pool Deployment ===");
         console.log("Deployer:", deployer);
         console.log("");
 
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast();
 
         // Step 1: Check if pool already exists
         console.log("Step 1: Checking pool status...");

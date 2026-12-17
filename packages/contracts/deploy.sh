@@ -12,11 +12,11 @@ echo ""
 # Check prerequisites
 echo "Checking prerequisites..."
 
-if [ -z "$PRIVATE_KEY" ]; then
-    echo "❌ ERROR: PRIVATE_KEY environment variable not set"
+if [ -z "$DEPLOYER_KEYSTORE" ] || [ -z "$DEPLOYER_ADDRESS" ]; then
+    echo "❌ ERROR: Set DEPLOYER_KEYSTORE and DEPLOYER_ADDRESS (public address)"
     echo ""
-    echo "Please set your deployment private key:"
-    echo "  export PRIVATE_KEY=your_private_key_here"
+    echo "Create an encrypted Foundry account with: cast wallet import lukas-deployer --interactive"
+    echo "Then set DEPLOYER_KEYSTORE=lukas-deployer and DEPLOYER_ADDRESS=0x..."
     echo ""
     exit 1
 fi
@@ -49,6 +49,7 @@ echo "PHASE 1: Deploying LukasToken"
 echo "=================================================="
 forge script script/DeployLukasToken.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   $VERIFY_FLAG \
   -vvvv
@@ -67,6 +68,7 @@ echo "PHASE 2: Deploying LatAmBasketIndex"
 echo "=================================================="
 forge script script/DeployLatAmBasketIndex.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   $VERIFY_FLAG \
   -vvvv
@@ -93,6 +95,7 @@ echo "PHASE 3: Deploying StabilizerVault"
 echo "=================================================="
 forge script script/DeployStabilizerVault.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   $VERIFY_FLAG \
   -vvvv
@@ -111,7 +114,7 @@ echo "=================================================="
 cast send $LUKAS_TOKEN \
   "setMinter(address)" $STABILIZER_VAULT \
   --rpc-url $AMOY_RPC_URL \
-  --private-key $PRIVATE_KEY
+  --account "$DEPLOYER_KEYSTORE"
 
 echo "✅ Minter set!"
 echo ""
@@ -122,6 +125,7 @@ echo "PHASE 4: Deploying Uniswap V4 Core"
 echo "=================================================="
 forge script script/DeployUniswapV4.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   $VERIFY_FLAG \
   -vvvv
@@ -149,6 +153,7 @@ echo "PHASE 5: Deploying LukasHook"
 echo "=================================================="
 forge script script/DeployLukasHook.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   $VERIFY_FLAG \
   -vvvv
@@ -175,6 +180,7 @@ echo "PHASE 6: Initializing LUKAS/USDC Pool"
 echo "=================================================="
 forge script script/InitializePool.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   -vvvv
 
@@ -192,13 +198,13 @@ echo "Approving LUKAS..."
 cast send $LUKAS_TOKEN \
   "approve(address,uint256)" $POOL_MANAGER $(cast --to-wei 10000) \
   --rpc-url $AMOY_RPC_URL \
-  --private-key $PRIVATE_KEY
+  --account "$DEPLOYER_KEYSTORE"
 
 echo "Approving USDC..."
 cast send $USDC_TOKEN \
   "approve(address,uint256)" $POOL_MANAGER $(cast --to-wei 10000) \
   --rpc-url $AMOY_RPC_URL \
-  --private-key $PRIVATE_KEY
+  --account "$DEPLOYER_KEYSTORE"
 
 echo "✅ Tokens approved!"
 echo ""
@@ -217,6 +223,7 @@ echo "PHASE 7: Adding Initial Liquidity"
 echo "=================================================="
 forge script script/AddLiquidity.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   -vvvv
 

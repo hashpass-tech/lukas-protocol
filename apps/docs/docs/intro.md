@@ -2,15 +2,17 @@
 sidebar_position: 1
 ---
 
+import CurrentVersions from '@site/src/components/CurrentVersions';
+
 # Introduction to $LUKAS
 
-Welcome to **$LUKAS** - The Gravity Center of LatAm Pesos.
+Welcome to **$LUKAS**, a community meme-token project with a price reference designed around a weighted basket of Latin American currencies.
 
-**Current Version:** v0.2.32 | **SDK Version:** v0.2.22
+<CurrentVersions />
 
 ## What is $LUKAS?
 
-$LUKAS is the first regional Latin American basket-stable meme coin, designed to represent a weighted basket of major Latin American currencies.
+The project-defined LatAm Peso Index (LPI) combines USD prices for five currencies using the weights below. The LPI is a reference measure, not an official or independently administered FX index. The contracts and markets in this repository are prototypes; they do not guarantee that LUKAS trades at the reference value or can be redeemed for the underlying currencies.
 
 ### Currency Composition
 
@@ -20,9 +22,9 @@ $LUKAS is the first regional Latin American basket-stable meme coin, designed to
 - 🇨🇱 **CLP (Chilean Peso)**: 10%
 - 🇦🇷 **ARS (Argentine Peso)**: 5%
 
-## Why $LUKAS?
+## What the reference means
 
-$LUKAS provides a stable, regional alternative for Latin American users, combining the stability of multiple currencies with the accessibility of blockchain technology.
+The basket gives the project a transparent regional price benchmark. It does not ensure market stability: a token's market price can differ from the LPI, and the current protocol has no user deposit-and-redemption flow.
 
 ## Quick Links
 
@@ -33,11 +35,11 @@ $LUKAS provides a stable, regional alternative for Latin American users, combini
 ## Documentation
 
 ### Protocol
-- [Protocol Overview](./protocol/overview) - System architecture and design
-- [Tokenomics](./protocol/tokenomics) - Token economics and basket composition
-- [Architecture](./protocol/architecture) - Technical deep-dive with diagrams
-- [Roadmap](./protocol/roadmap) - Development timeline
-- [Integrations](./protocol/integrations) - Fhenix, EigenLayer, and more
+- [Protocol Overview](./protocol/overview) - Current architecture, scope, and limits
+- [Tokenomics](./protocol/tokenomics) - Token supply, basket, and rebalancing design
+- [Architecture](./protocol/architecture) - Technical design and deployment records
+- [Roadmap](./protocol/roadmap) - Current implementation status and open gates
+- [Integrations](./protocol/integrations) - External integrations and their status
 
 ### Getting Started
 - [What is $LUKAS?](./getting-started/what-is-lukas)
@@ -46,4 +48,5 @@ $LUKAS provides a stable, regional alternative for Latin American users, combini
 ### Technical
 - [Smart Contracts](./contracts/overview)
 - [Contract Deployments](./contracts/deployments)
+- [Sepolia Peso Reference Pools](./contracts/sepolia-peso-pools) - Recorded synthetic tokens, AMMs, liquidity, and TWAP status
 - [SDK Installation](./sdk/installation)

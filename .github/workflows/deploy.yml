@@ -50,6 +50,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
+      - name: Check release versions are synchronized
+        run: pnpm version:check
+
       - name: Build SDK
         run: |
           cd packages/lukas-sdk

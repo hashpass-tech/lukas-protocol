@@ -129,7 +129,7 @@ jobs:
             ```
             
             ### Documentation
-            See the [README](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/lukas-sdk/README.md) for usage instructions.
+            See the [SDK guide](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/lukas-sdk/docs/README.md) for usage instructions.
           draft: false
           prerelease: false
 

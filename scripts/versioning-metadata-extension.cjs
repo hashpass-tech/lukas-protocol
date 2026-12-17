@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const {spawnSync} = require('node:child_process');
 
 const root = process.cwd();
 const versionFilePaths = [
@@ -31,10 +32,26 @@ function syncReleaseMetadata() {
     for (const filePath of versionFilePaths) {
       fs.writeFileSync(filePath, `${JSON.stringify(metadata, null, 2)}\n`);
     }
+
+    syncRepositoryReadme();
   } catch (error) {
     console.error('❌ Failed to synchronize release metadata:', error.message);
     process.exit(1);
   }
+}
+
+function syncRepositoryReadme() {
+  const cliPath = require.resolve('@edcalderon/versioning/dist/cli.js', {paths: [root]});
+  const result = spawnSync(process.execPath, [
+    cliPath,
+    'update-readme',
+    '--readme', 'docs/README.md',
+    '--changelog', 'docs/CHANGELOG.md',
+    '--pkg', 'package.json',
+  ], {cwd: root, stdio: 'inherit'});
+
+  if (result.status === null || result.status === undefined) throw result.error || new Error('README synchronization did not start');
+  if (result.status !== 0) throw new Error(`README synchronization exited with status ${result.status}`);
 }
 
 module.exports = {
@@ -42,6 +59,7 @@ module.exports = {
   description: 'Synchronizes global web release metadata files',
   version: '1.0.0',
   register() {},
+  syncReleaseMetadata,
   hooks: {
     postChangelog: syncReleaseMetadata,
   },

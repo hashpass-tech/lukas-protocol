@@ -2,8 +2,8 @@
 pragma solidity ^0.8.26;
 
 import {BaseHook} from "./periphery/utils/BaseHook.sol";
-
 import {Hooks} from "v4-core/src/libraries/Hooks.sol";
+import {IHooks} from "v4-core/src/interfaces/IHooks.sol";
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
@@ -11,284 +11,431 @@ import {BalanceDelta, BalanceDeltaLibrary} from "v4-core/src/types/BalanceDelta.
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "v4-core/src/types/BeforeSwapDelta.sol";
 import {Currency} from "v4-core/src/types/Currency.sol";
 import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
+import {FullMath} from "v4-core/src/libraries/FullMath.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
-
+import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {ILatAmBasketIndex} from "./interfaces/ILatAmBasketIndex.sol";
-import {IStabilizerVault} from "./interfaces/IStabilizerVault.sol";
 import {StabilizerVault} from "./StabilizerVault.sol";
 
-/**
- * @title LukasHook
- * @notice Uniswap v4 hook for LUKAS/USDC pool peg stabilization
- * @dev Attached to the LUKAS/USDC pool to monitor and maintain the peg
- * 
- * Responsibilities:
- * - Read LUKAS pool mid-price after each swap
- * - Compare to fair value from LatAmBasketIndex
- * - Emit peg deviation events
- * - Optionally trigger StabilizerVault actions:
- *   - Mint LUKAS (over-peg) → weaken price
- *   - Buyback & burn LUKAS (under-peg) → strengthen price
- * 
- * Stabilization Logic:
- * - If LUKAS too expensive: mint small amount → increase supply → weaken price
- * - If LUKAS too cheap: buyback & burn → decrease supply → strengthen price
- */
-contract LukasHook is BaseHook {
+/// @title LukasHook
+/// @notice Upgradeable Uniswap v4 hook for LUKAS/USDC price observation.
+/// @dev Deploy the implementation behind an ERC-1967 proxy at an address whose
+///      low 14 bits exactly match `getHookPermissions()`. The proxy is the hook
+///      address stored in the immutable PoolKey. Upgrades preserve that address
+///      and therefore preserve the PoolKey permissions.
+contract LukasHook is BaseHook, Initializable, UUPSUpgradeable {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
 
-    /// @notice The LatAm Basket Index oracle
-    ILatAmBasketIndex public immutable basketIndex;
-    
-    /// @notice The Stabilizer Vault for mint/burn operations
-    StabilizerVault public immutable stabilizerVault;
-    
-    /// @notice LUKAS token address
-    address public immutable lukasToken;
-    
-    /// @notice USDC token address
-    address public immutable usdcToken;
-    
-    /// @notice Whether automatic stabilization is enabled
-    bool public autoStabilize;
-    
-    /// @notice Minimum swap size to trigger stabilization check (prevents dust attacks)
-    uint256 public minSwapForStabilization;
+    // ERC-7201: keccak256(abi.encode(uint256(keccak256("lukas.storage.LukasHook")) - 1)) & ~bytes32(uint256(0xff))
+    bytes32 private constant LUKAS_HOOK_STORAGE = 0xf018f80e860a85aa49d50edca1c731b685d2a631e0fccc83939dd52a3ff01700;
+    uint8 private constant OBSERVATION_CAPACITY = 64;
+    uint32 public constant MIN_TWAP_WINDOW = 30 minutes;
+    uint32 public constant MAX_TWAP_WINDOW = 7 days;
 
-    /// @notice Emitted when peg deviation is detected
-    event PegDeviation(
-        uint256 poolPrice,
-        uint256 fairPrice,
-        int256 deviationBps,
-        bool isOverPeg
-    );
-    
-    /// @notice Emitted when stabilization is triggered
-    event StabilizationTriggered(
-        bool isOverPeg,
-        uint256 amount,
-        uint256 poolPrice,
-        uint256 fairPrice
-    );
+    struct Observation {
+        uint32 timestamp;
+        int56 tickCumulative;
+        int24 tick;
+    }
+
+    struct PoolObservations {
+        Observation[64] observations;
+        uint32 lastTimestamp;
+        int56 tickCumulative;
+        int24 lastTick;
+        uint8 nextIndex;
+        uint8 count;
+    }
+
+    /// @custom:storage-location erc7201:lukas.storage.LukasHook
+    struct HookStorage {
+        ILatAmBasketIndex basketIndex;
+        StabilizerVault stabilizerVault;
+        address lukasToken;
+        address usdcToken;
+        address owner;
+        uint16 minDeviationBps;
+        mapping(PoolId => PoolObservations) poolObservations;
+    }
 
     error InvalidPool();
+    error InvalidFairPrice();
+    error Unauthorized();
+    error InvalidOwner();
+    error InvalidConfiguration();
+    error InvalidTokenDecimals();
+    error DeviationOverflow();
+    error AutomaticExecutionDisabled();
+    error InvalidTwapWindow();
+    error InsufficientTwapHistory();
+    error IncompatibleUpgrade(address implementation);
 
-    constructor(
-        IPoolManager _poolManager,
-        address _basketIndex,
-        address _stabilizerVault,
-        address _lukasToken,
-        address _usdcToken
-    ) BaseHook(_poolManager) {
-        basketIndex = ILatAmBasketIndex(_basketIndex);
-        stabilizerVault = StabilizerVault(payable(_stabilizerVault));
-        lukasToken = _lukasToken;
-        usdcToken = _usdcToken;
-        
-        autoStabilize = false; // Disabled by default, enable after testing
-        minSwapForStabilization = 100e18; // 100 LUKAS/USDC minimum
+    event PegDeviation(uint256 poolPrice, uint256 fairPrice, int256 deviationBps, bool isOverPeg);
+    event RebalanceSuggested(
+        PoolId indexed poolId, bool isOverPeg, uint256 poolPrice, uint256 fairPrice, uint256 deviationBps
+    );
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event MinimumDeviationUpdated(uint16 previousBps, uint16 newBps);
+    event TickObservationRecorded(PoolId indexed poolId, uint32 timestamp, int24 tick);
+    event OracleObservationUnavailable(PoolId indexed poolId, uint256 poolPrice);
+    event BasketIndexUpdated(address indexed previousIndex, address indexed newIndex);
 
-        validateHookAddress(this);
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor(IPoolManager _poolManager) BaseHook(_poolManager, false) {
+        if (address(_poolManager) == address(0)) revert InvalidConfiguration();
+        _disableInitializers();
     }
 
-    function getHookPermissions()
-        public
-        pure
-        override
-        returns (Hooks.Permissions memory)
-    {
-        return
-            Hooks.Permissions({
-                beforeInitialize: true,  // Validate pool configuration
-                afterInitialize: false,
-                beforeAddLiquidity: false,
-                afterAddLiquidity: false,
-                beforeRemoveLiquidity: false,
-                afterRemoveLiquidity: false,
-                beforeSwap: false,
-                afterSwap: true,          // Monitor price after swaps
-                beforeDonate: false,
-                afterDonate: false,
-                beforeSwapReturnDelta: false,
-                afterSwapReturnDelta: false,
-                afterAddLiquidityReturnDelta: false,
-                afterRemoveLiquidityReturnDelta: false
-            });
+    /// @notice Initialize proxy storage atomically during proxy deployment.
+    function initialize(
+        address basketIndex_,
+        address stabilizerVault_,
+        address lukasToken_,
+        address usdcToken_,
+        address initialOwner_
+    ) external initializer {
+        if (
+            basketIndex_ == address(0) || stabilizerVault_ == address(0) || lukasToken_ == address(0)
+                || usdcToken_ == address(0) || initialOwner_ == address(0) || lukasToken_ == usdcToken_
+        ) revert InvalidConfiguration();
+        if (IERC20Metadata(lukasToken_).decimals() != 18 || IERC20Metadata(usdcToken_).decimals() != 6) {
+            revert InvalidTokenDecimals();
+        }
+
+        HookStorage storage $ = _hookStorage();
+        $.basketIndex = ILatAmBasketIndex(basketIndex_);
+        $.stabilizerVault = StabilizerVault(payable(stabilizerVault_));
+        $.lukasToken = lukasToken_;
+        $.usdcToken = usdcToken_;
+        $.owner = initialOwner_;
+        $.minDeviationBps = 100; // 1%; a keeper still must validate a TWAP before trading.
+        emit OwnershipTransferred(address(0), initialOwner_);
     }
 
-    function validateHookAddress(BaseHook _this) internal pure override {
-        Hooks.validateHookPermissions(_this, getHookPermissions());
+    function getHookPermissions() public pure override returns (Hooks.Permissions memory) {
+        return Hooks.Permissions({
+            beforeInitialize: true,
+            afterInitialize: false,
+            beforeAddLiquidity: false,
+            afterAddLiquidity: false,
+            beforeRemoveLiquidity: false,
+            afterRemoveLiquidity: false,
+            beforeSwap: false,
+            afterSwap: true,
+            beforeDonate: false,
+            afterDonate: false,
+            beforeSwapReturnDelta: false,
+            afterSwapReturnDelta: false,
+            afterAddLiquidityReturnDelta: false,
+            afterRemoveLiquidityReturnDelta: false
+        });
     }
 
-    /**
-     * @notice Validate pool initialization
-     * @dev Ensures the pool is LUKAS/USDC with correct configuration
-     */
-    function _beforeInitialize(
-        address,
-        PoolKey calldata key,
-        uint160
-    ) internal override returns (bytes4) {
-        // Verify this is a LUKAS/USDC pool
-        address token0 = Currency.unwrap(key.currency0);
-        address token1 = Currency.unwrap(key.currency1);
-        
-        bool isValidPair = (token0 == lukasToken && token1 == usdcToken) ||
-                           (token0 == usdcToken && token1 == lukasToken);
-        
-        if (!isValidPair) revert InvalidPool();
-        
+    function validateHookAddress(BaseHook hook) internal pure override {
+        Hooks.validateHookPermissions(hook, getHookPermissions());
+    }
+
+    function _beforeInitialize(address, PoolKey calldata key, uint160 sqrtPriceX96) internal override returns (bytes4) {
+        _validatePair(key);
+        _initializeObservations(key.toId(), TickMath.getTickAtSqrtPrice(sqrtPriceX96));
         return BaseHook.beforeInitialize.selector;
     }
 
-    /**
-     * @notice Monitor price after each swap and potentially trigger stabilization
-     */
-    function _afterSwap(
-        address,
-        PoolKey calldata key,
-        IPoolManager.SwapParams calldata swapParams,
-        BalanceDelta delta,
-        bytes calldata
-    ) internal override returns (bytes4, int128) {
-        // Get current pool price
+    function _afterSwap(address, PoolKey calldata key, IPoolManager.SwapParams calldata, BalanceDelta, bytes calldata)
+        internal
+        override
+        returns (bytes4, int128)
+    {
+        _recordCurrentObservation(key);
         uint256 poolPrice = _getPoolPrice(key);
-        
-        // Get fair price from basket index
-        uint256 fairPrice = basketIndex.getLukasFairPriceInUSDC();
-        
-        // Calculate deviation
-        (int256 deviationBps, bool isOverPeg) = _calculateDeviation(poolPrice, fairPrice);
-        
-        // Emit deviation event for off-chain monitoring
-        emit PegDeviation(poolPrice, fairPrice, deviationBps, isOverPeg);
-        
-        // Check if we should trigger stabilization
-        if (autoStabilize && _shouldStabilize(swapParams, delta)) {
-            _triggerStabilization(poolPrice, fairPrice, isOverPeg);
+        try _hookStorage().basketIndex.getLukasFairPriceInUSDC() returns (uint256 fairPrice) {
+            if (fairPrice == 0) {
+                emit OracleObservationUnavailable(key.toId(), poolPrice);
+            } else {
+                (int256 deviationBps, bool isOverPeg) = _calculateDeviation(poolPrice, fairPrice);
+                uint256 absoluteDeviation = deviationBps < 0 ? uint256(-deviationBps) : uint256(deviationBps);
+
+                emit PegDeviation(poolPrice, fairPrice, deviationBps, isOverPeg);
+                if (absoluteDeviation >= _hookStorage().minDeviationBps) {
+                    emit RebalanceSuggested(key.toId(), isOverPeg, poolPrice, fairPrice, absoluteDeviation);
+                }
+            }
+        } catch {
+            // Oracle outages must not disable permissionless pool swaps. The
+            // separate executor still fails closed when basket data is stale.
+            emit OracleObservationUnavailable(key.toId(), poolPrice);
         }
-        
+
+        // The hook only reports. A separate keeper/executor must check the
+        // basket feed freshness and a TWAP before executing a bounded trade.
         return (BaseHook.afterSwap.selector, 0);
     }
 
-    /**
-     * @notice Get the current pool mid-price
-     * @dev Converts sqrtPriceX96 to a human-readable price in 1e18
-     */
     function _getPoolPrice(PoolKey calldata key) internal view returns (uint256) {
+        _validatePair(key);
         PoolId poolId = key.toId();
         (uint160 sqrtPriceX96,,,) = poolManager.getSlot0(poolId);
-        
-        // Convert sqrtPriceX96 to price
-        // price = (sqrtPriceX96 / 2^96)^2
-        // For 1e18 precision: price = (sqrtPriceX96^2 * 1e18) / 2^192
-        uint256 price = uint256(sqrtPriceX96) * uint256(sqrtPriceX96);
-        
-        // Scale to 1e18
-        // Note: This assumes token0 is LUKAS and token1 is USDC
-        // Adjust if the pair is reversed
-        return (price * 1e18) >> 192;
+
+        // token1/token0 in raw units, scaled by 1e30. Using a scaled divisor
+        // avoids overflowing sqrtPriceX96 squared while preserving precision.
+        uint256 rawPriceX30 = FullMath.mulDiv(uint256(sqrtPriceX96), uint256(sqrtPriceX96), (uint256(1) << 192) / 1e30);
+        if (rawPriceX30 == 0) revert InvalidPool();
+
+        return _normalizeRawPrice(key, rawPriceX30);
     }
 
-    /**
-     * @notice Calculate price deviation in basis points
-     */
-    function _calculateDeviation(uint256 poolPrice, uint256 fairPrice) 
-        internal 
-        pure 
-        returns (int256 deviationBps, bool isOverPeg) 
+    function _normalizeRawPrice(PoolKey calldata key, uint256 rawPriceX30) internal view returns (uint256) {
+        HookStorage storage $ = _hookStorage();
+        address token0 = Currency.unwrap(key.currency0);
+        address token1 = Currency.unwrap(key.currency1);
+
+        // LUKAS has 18 decimals; the configured USDC reference has 6. The raw
+        // ratio scaled by 1e30 therefore equals human USDC/LUKAS scaled by 1e18.
+        if (token0 == $.lukasToken && token1 == $.usdcToken) return rawPriceX30;
+        if (token0 == $.usdcToken && token1 == $.lukasToken) {
+            uint256 inverse = FullMath.mulDiv(1e60, 1, rawPriceX30);
+            if (inverse == 0) revert InvalidPool();
+            return inverse;
+        }
+        revert InvalidPool();
+    }
+
+    /// @notice Return a time-weighted price based on tick changes recorded by this hook.
+    /// @dev Reverts until an observation at or before the requested start time exists.
+    function getTwapPrice(PoolKey calldata key, uint32 window)
+        external
+        view
+        returns (uint256 twapPrice, int24 meanTick)
     {
-        if (poolPrice > fairPrice) {
-            deviationBps = int256(((poolPrice - fairPrice) * 10000) / fairPrice);
-            isOverPeg = true;
-        } else {
-            deviationBps = -int256(((fairPrice - poolPrice) * 10000) / fairPrice);
-            isOverPeg = false;
+        if (window < MIN_TWAP_WINDOW || window > MAX_TWAP_WINDOW) {
+            revert InvalidTwapWindow();
         }
+        _validatePair(key);
+
+        PoolObservations storage observations = _hookStorage().poolObservations[key.toId()];
+        if (observations.count == 0) revert InsufficientTwapHistory();
+
+        uint32 now32 = uint32(block.timestamp);
+        uint32 target;
+        uint32 elapsedToNow;
+        unchecked {
+            target = now32 - window;
+            elapsedToNow = now32 - observations.lastTimestamp;
+        }
+        int56 cumulativeNow = observations.tickCumulative + int56(observations.lastTick) * int56(uint56(elapsedToNow));
+
+        (bool found, int56 cumulativeAtTarget) = _cumulativeAt(observations, target);
+        if (!found) revert InsufficientTwapHistory();
+
+        int56 cumulativeDelta = cumulativeNow - cumulativeAtTarget;
+        int56 windowSigned = int56(uint56(window));
+        int56 meanTickSigned = cumulativeDelta / windowSigned;
+        if (cumulativeDelta < 0 && cumulativeDelta % windowSigned != 0) --meanTickSigned;
+        meanTick = int24(meanTickSigned);
+
+        uint160 sqrtPriceX96 = TickMath.getSqrtPriceAtTick(meanTick);
+        uint256 rawPriceX30 = FullMath.mulDiv(uint256(sqrtPriceX96), uint256(sqrtPriceX96), (uint256(1) << 192) / 1e30);
+        if (rawPriceX30 == 0) revert InvalidPool();
+        twapPrice = _normalizeRawPrice(key, rawPriceX30);
     }
 
-    /**
-     * @notice Check if stabilization should be triggered
-     */
-    function _shouldStabilize(
-        IPoolManager.SwapParams calldata swapParams,
-        BalanceDelta delta
-    ) internal view returns (bool) {
-        // Check minimum swap size
-        uint256 swapSize = swapParams.amountSpecified < 0 
-            ? uint256(-swapParams.amountSpecified) 
-            : uint256(swapParams.amountSpecified);
-            
-        if (swapSize < minSwapForStabilization) {
-            return false;
-        }
-        
-        // Delegate to vault's shouldStabilize logic
-        // This checks deviation threshold and cooldown
-        return true; // Simplified; actual logic in vault
-    }
+    function _cumulativeAt(PoolObservations storage observations, uint32 target)
+        private
+        view
+        returns (bool found, int56 cumulativeAtTarget)
+    {
+        uint8 oldest = uint8(
+            (uint256(observations.nextIndex) + OBSERVATION_CAPACITY - observations.count) % OBSERVATION_CAPACITY
+        );
 
-    /**
-     * @notice Trigger stabilization action
-     */
-    function _triggerStabilization(
-        uint256 poolPrice,
-        uint256 fairPrice,
-        bool isOverPeg
-    ) internal {
-        // Calculate stabilization amount based on deviation
-        uint256 deviation = isOverPeg 
-            ? poolPrice - fairPrice 
-            : fairPrice - poolPrice;
-        
-        // Scale amount proportionally to deviation (simplified)
-        uint256 amount = (deviation * 1000) / fairPrice; // 0.1% of deviation
-        
-        if (amount == 0) return;
-        
-        // Cap at vault limits
-        if (isOverPeg) {
-            // Over-peg: mint to weaken price
-            try stabilizerVault.stabilizeMint(amount, address(stabilizerVault)) {
-                emit StabilizationTriggered(true, amount, poolPrice, fairPrice);
-            } catch {
-                // Stabilization failed (cooldown, limits, etc.)
+        for (uint256 i; i < observations.count; ++i) {
+            uint8 index = uint8((uint256(oldest) + i) % OBSERVATION_CAPACITY);
+            Observation storage observation = observations.observations[index];
+            int32 relativeTime;
+            unchecked {
+                relativeTime = int32(observation.timestamp - target);
             }
-        } else {
-            // Under-peg: buyback to strengthen price
-            try stabilizerVault.stabilizeBuyback(amount) {
-                emit StabilizationTriggered(false, amount, poolPrice, fairPrice);
-            } catch {
-                // Stabilization failed
+            if (relativeTime <= 0) {
+                uint32 elapsed;
+                unchecked {
+                    elapsed = target - observation.timestamp;
+                }
+                cumulativeAtTarget = observation.tickCumulative + int56(observation.tick) * int56(uint56(elapsed));
+                found = true;
             }
         }
     }
 
-    // ============ Admin Functions ============
-
-    /**
-     * @notice Enable/disable automatic stabilization
-     */
-    function setAutoStabilize(bool enabled) external {
-        // In production, add access control
-        autoStabilize = enabled;
+    function _initializeObservations(PoolId poolId, int24 tick) private {
+        PoolObservations storage observations = _hookStorage().poolObservations[poolId];
+        uint32 timestamp = uint32(block.timestamp);
+        observations.lastTimestamp = timestamp;
+        observations.lastTick = tick;
+        _writeObservation(poolId, observations, timestamp, tick);
     }
 
-    /**
-     * @notice Set minimum swap size for stabilization
-     */
-    function setMinSwapForStabilization(uint256 minSwap) external {
-        // In production, add access control
-        minSwapForStabilization = minSwap;
+    function _recordCurrentObservation(PoolKey calldata key) private {
+        PoolId poolId = key.toId();
+        PoolObservations storage observations = _hookStorage().poolObservations[poolId];
+        if (observations.count == 0) revert InsufficientTwapHistory();
+
+        (, int24 currentTick,,) = poolManager.getSlot0(poolId);
+        uint32 timestamp = uint32(block.timestamp);
+        uint32 elapsed;
+        unchecked {
+            elapsed = timestamp - observations.lastTimestamp;
+        }
+        observations.tickCumulative += int56(observations.lastTick) * int56(uint56(elapsed));
+        observations.lastTimestamp = timestamp;
+        observations.lastTick = currentTick;
+        _writeObservation(poolId, observations, timestamp, currentTick);
     }
 
-    function _beforeAddLiquidity(
-        address,
-        PoolKey calldata,
-        IPoolManager.ModifyLiquidityParams calldata,
-        bytes calldata
-    ) internal override returns (bytes4) {
+    function _writeObservation(PoolId poolId, PoolObservations storage observations, uint32 timestamp, int24 tick)
+        private
+    {
+        uint8 latestIndex = observations.nextIndex == 0 ? OBSERVATION_CAPACITY - 1 : observations.nextIndex - 1;
+        if (observations.count != 0 && observations.observations[latestIndex].timestamp == timestamp) {
+            observations.observations[latestIndex] = Observation(timestamp, observations.tickCumulative, tick);
+        } else {
+            observations.observations[observations.nextIndex] =
+                Observation(timestamp, observations.tickCumulative, tick);
+            observations.nextIndex = uint8((uint256(observations.nextIndex) + 1) % OBSERVATION_CAPACITY);
+            if (observations.count < OBSERVATION_CAPACITY) ++observations.count;
+        }
+        emit TickObservationRecorded(poolId, timestamp, tick);
+    }
+
+    function _calculateDeviation(uint256 poolPrice, uint256 fairPrice)
+        internal
+        pure
+        returns (int256 deviationBps, bool isOverPeg)
+    {
+        if (fairPrice == 0) revert InvalidFairPrice();
+
+        if (poolPrice >= fairPrice) {
+            uint256 positiveBps = FullMath.mulDiv(poolPrice - fairPrice, 10_000, fairPrice);
+            if (positiveBps > uint256(type(int256).max)) revert DeviationOverflow();
+            return (int256(positiveBps), true);
+        }
+
+        uint256 negativeBps = FullMath.mulDiv(fairPrice - poolPrice, 10_000, fairPrice);
+        if (negativeBps > uint256(type(int256).max)) revert DeviationOverflow();
+        return (-int256(negativeBps), false);
+    }
+
+    function _validatePair(PoolKey calldata key) internal view {
+        address token0 = Currency.unwrap(key.currency0);
+        address token1 = Currency.unwrap(key.currency1);
+        HookStorage storage $ = _hookStorage();
+        if (!((token0 == $.lukasToken && token1 == $.usdcToken) || (token0 == $.usdcToken && token1 == $.lukasToken))) {
+            revert InvalidPool();
+        }
+    }
+
+    function _authorizeUpgrade(address newImplementation) internal view override onlyOwner {
+        LukasHook nextImplementation = LukasHook(newImplementation);
+        if (nextImplementation.poolManager() != poolManager) {
+            revert IncompatibleUpgrade(newImplementation);
+        }
+        Hooks.validateHookPermissions(IHooks(address(this)), nextImplementation.getHookPermissions());
+    }
+
+    function contractVersion() external pure virtual returns (uint64) {
+        return 1;
+    }
+
+    function basketIndex() external view returns (ILatAmBasketIndex) {
+        return _hookStorage().basketIndex;
+    }
+
+    function stabilizerVault() external view returns (StabilizerVault) {
+        return _hookStorage().stabilizerVault;
+    }
+
+    function lukasToken() external view returns (address) {
+        return _hookStorage().lukasToken;
+    }
+
+    function usdcToken() external view returns (address) {
+        return _hookStorage().usdcToken;
+    }
+
+    function owner() public view returns (address) {
+        return _hookStorage().owner;
+    }
+
+    function minDeviationBps() external view returns (uint16) {
+        return _hookStorage().minDeviationBps;
+    }
+
+    /// @notice Automatic in-callback minting and burning are intentionally disabled.
+    function autoStabilize() external pure returns (bool) {
+        return false;
+    }
+
+    function setAutoStabilize(bool enabled) external view onlyOwner {
+        if (enabled) revert AutomaticExecutionDisabled();
+    }
+
+    function setMinDeviationBps(uint16 newBps) external onlyOwner {
+        if (newBps == 0) revert InvalidConfiguration();
+        HookStorage storage $ = _hookStorage();
+        uint16 previous = $.minDeviationBps;
+        $.minDeviationBps = newBps;
+        emit MinimumDeviationUpdated(previous, newBps);
+    }
+
+    /** @notice Switch to a finalized, fresh basket index deployment. */
+    function setBasketIndex(address newBasketIndex) external onlyOwner {
+        if (newBasketIndex == address(0)) revert InvalidConfiguration();
+        ILatAmBasketIndex next = ILatAmBasketIndex(newBasketIndex);
+        if (next.hasStaleFeeds() || next.getLukasFairPriceInUSDC() == 0) revert InvalidFairPrice();
+        HookStorage storage $ = _hookStorage();
+        address previous = address($.basketIndex);
+        $.basketIndex = next;
+        emit BasketIndexUpdated(previous, newBasketIndex);
+    }
+
+    function transferOwnership(address newOwner) external onlyOwner {
+        if (newOwner == address(0)) revert InvalidOwner();
+        HookStorage storage $ = _hookStorage();
+        address previous = $.owner;
+        $.owner = newOwner;
+        emit OwnershipTransferred(previous, newOwner);
+    }
+
+    function getPegStatus(PoolKey calldata key)
+        external
+        view
+        returns (uint256 poolPrice, uint256 fairPrice, int256 deviationBps, bool isOverPeg)
+    {
+        poolPrice = _getPoolPrice(key);
+        fairPrice = _hookStorage().basketIndex.getLukasFairPriceInUSDC();
+        (deviationBps, isOverPeg) = _calculateDeviation(poolPrice, fairPrice);
+    }
+
+    modifier onlyOwner() {
+        if (msg.sender != owner()) revert Unauthorized();
+        _;
+    }
+
+    function _hookStorage() private pure returns (HookStorage storage $) {
+        bytes32 slot = LUKAS_HOOK_STORAGE;
+        assembly ("memory-safe") {
+            $.slot := slot
+        }
+    }
+
+    function _beforeAddLiquidity(address, PoolKey calldata, IPoolManager.ModifyLiquidityParams calldata, bytes calldata)
+        internal
+        pure
+        override
+        returns (bytes4)
+    {
         return BaseHook.beforeAddLiquidity.selector;
     }
 
@@ -297,7 +444,7 @@ contract LukasHook is BaseHook {
         PoolKey calldata,
         IPoolManager.ModifyLiquidityParams calldata,
         bytes calldata
-    ) internal override returns (bytes4) {
+    ) internal pure override returns (bytes4) {
         return BaseHook.beforeRemoveLiquidity.selector;
     }
 
@@ -308,7 +455,7 @@ contract LukasHook is BaseHook {
         BalanceDelta,
         BalanceDelta,
         bytes calldata
-    ) internal override returns (bytes4, BalanceDelta) {
+    ) internal pure override returns (bytes4, BalanceDelta) {
         return (BaseHook.afterAddLiquidity.selector, BalanceDeltaLibrary.ZERO_DELTA);
     }
 
@@ -319,70 +466,38 @@ contract LukasHook is BaseHook {
         BalanceDelta,
         BalanceDelta,
         bytes calldata
-    ) internal override returns (bytes4, BalanceDelta) {
+    ) internal pure override returns (bytes4, BalanceDelta) {
         return (BaseHook.afterRemoveLiquidity.selector, BalanceDeltaLibrary.ZERO_DELTA);
     }
 
-    function _beforeSwap(
-        address,
-        PoolKey calldata,
-        IPoolManager.SwapParams calldata,
-        bytes calldata
-    ) internal override returns (bytes4, BeforeSwapDelta, uint24) {
+    function _beforeSwap(address, PoolKey calldata, IPoolManager.SwapParams calldata, bytes calldata)
+        internal
+        pure
+        override
+        returns (bytes4, BeforeSwapDelta, uint24)
+    {
         return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
 
-    function _afterInitialize(
-        address,
-        PoolKey calldata,
-        uint160,
-        int24
-    ) internal override returns (bytes4) {
+    function _afterInitialize(address, PoolKey calldata, uint160, int24) internal pure override returns (bytes4) {
         return BaseHook.afterInitialize.selector;
     }
 
-    function _beforeDonate(
-        address,
-        PoolKey calldata,
-        uint256,
-        uint256,
-        bytes calldata
-    ) internal override returns (bytes4) {
+    function _beforeDonate(address, PoolKey calldata, uint256, uint256, bytes calldata)
+        internal
+        pure
+        override
+        returns (bytes4)
+    {
         return BaseHook.beforeDonate.selector;
     }
 
-    function _afterDonate(
-        address,
-        PoolKey calldata,
-        uint256,
-        uint256,
-        bytes calldata
-    ) internal override returns (bytes4) {
-        return BaseHook.afterDonate.selector;
-    }
-
-    // ============ View Functions ============
-
-    /**
-     * @notice Get current peg status
-     * @param key The pool key
-     * @return poolPrice Current pool price (1e18)
-     * @return fairPrice Fair price from basket index (1e18)
-     * @return deviationBps Deviation in basis points
-     * @return isOverPeg True if trading above fair value
-     */
-    function getPegStatus(PoolKey calldata key) 
-        external 
-        view 
-        returns (
-            uint256 poolPrice,
-            uint256 fairPrice,
-            int256 deviationBps,
-            bool isOverPeg
-        ) 
+    function _afterDonate(address, PoolKey calldata, uint256, uint256, bytes calldata)
+        internal
+        pure
+        override
+        returns (bytes4)
     {
-        poolPrice = _getPoolPrice(key);
-        fairPrice = basketIndex.getLukasFairPriceInUSDC();
-        (deviationBps, isOverPeg) = _calculateDeviation(poolPrice, fairPrice);
+        return BaseHook.afterDonate.selector;
     }
 }

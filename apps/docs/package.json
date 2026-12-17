@@ -1,11 +1,13 @@
 {
   "name": "docs",
-  "version": "0.2.46",
+  "version": "0.2.47",
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
     "start": "node ../../scripts/sync-legal-content.js && docusaurus start",
     "dev": "node ../../scripts/sync-legal-content.js && docusaurus start",
+    "dev:es": "node ../../scripts/sync-legal-content.js && docusaurus clear && docusaurus start --locale es",
+    "dev:pt": "node ../../scripts/sync-legal-content.js && docusaurus clear && docusaurus start --locale pt",
     "build": "node ../../scripts/sync-legal-content.js && docusaurus build",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",

@@ -1,5 +1,7 @@
 # API Reference
 
+The SDK exports `BigNumber` as an alias of ethers `BigNumberish`. Numeric read methods convert on-chain values to decimal integer strings at runtime. Compare them with `BigInt(value)` or a decimal arithmetic library; do not call BigNumber methods such as `.lt()` on the returned string.
+
 Complete API reference for the Lukas SDK.
 
 ## LukasSDK
@@ -338,7 +340,7 @@ Gets token balance for an address.
 **Parameters:**
 - `address`: Ethereum address
 
-**Returns:** Promise resolving to balance as BigNumber
+**Returns:** Promise resolving to the balance as a decimal integer string.
 
 #### `getAllowance()`
 
@@ -352,7 +354,7 @@ Gets token allowance.
 - `owner`: Owner address
 - `spender`: Spender address
 
-**Returns:** Promise resolving to allowance as BigNumber
+**Returns:** Promise resolving to the allowance as a decimal integer string.
 
 #### `transfer()`
 
@@ -392,7 +394,7 @@ async getFairPrice(): Promise<BigNumber>
 
 Gets the fair price from the LatAm Basket Index oracle.
 
-**Returns:** Promise resolving to fair price as BigNumber
+**Returns:** Promise resolving to the fair price as a decimal integer string.
 
 #### `getBasketComposition()`
 

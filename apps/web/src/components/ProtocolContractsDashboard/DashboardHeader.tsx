@@ -10,7 +10,6 @@
 import React from 'react';
 import { Search, Filter, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
-import ViewToggle from './ViewToggle';
 
 interface DashboardHeaderProps {
   searchQuery: string;
@@ -18,8 +17,6 @@ interface DashboardHeaderProps {
   selectedCategory: string | null;
   onCategoryChange: (category: string | null) => void;
   categories: string[];
-  layoutView?: 'grid' | 'list' | 'compact';
-  onLayoutViewChange?: (view: 'grid' | 'list' | 'compact') => void;
   showSearch?: boolean;
 }
 
@@ -29,8 +26,6 @@ export default function DashboardHeader({
   selectedCategory,
   onCategoryChange,
   categories,
-  layoutView = 'grid',
-  onLayoutViewChange,
   showSearch = true,
 }: DashboardHeaderProps) {
   return (
@@ -49,9 +44,6 @@ export default function DashboardHeader({
               </Link>
               <h1 className="text-lg sm:text-2xl font-bold text-foreground truncate">Protocol Contracts</h1>
             </div>
-            {onLayoutViewChange && (
-              <ViewToggle currentView={layoutView} onViewChange={onLayoutViewChange} />
-            )}
           </div>
         </div>
       </div>

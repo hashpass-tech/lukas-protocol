@@ -13,9 +13,10 @@ echo "=================================================="
 LUKAS_TOKEN="0x63524b53983960231b7b86CDEdDf050Ceb9263Cb"
 USDC_TOKEN="0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582"
 
-if [ -z "$PRIVATE_KEY" ]; then
-    echo "Loading from .env..."
-    source .env
+if [ -z "$DEPLOYER_KEYSTORE" ] || [ -z "$DEPLOYER_ADDRESS" ]; then
+    echo "Set DEPLOYER_KEYSTORE and DEPLOYER_ADDRESS."
+    echo "Create an encrypted account with: cast wallet import lukas-deployer --interactive"
+    exit 1
 fi
 
 export AMOY_RPC_URL="${POLYGON_AMOY_RPC_URL:-https://rpc-amoy.polygon.technology}"
@@ -30,9 +31,9 @@ echo "PHASE 1: Deploying LatAmBasketIndex (~0.150 MATIC)"
 echo "=================================================="
 forge script script/DeployLatAmBasketIndex.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   --verify \
-  --sender $DEPLOYER_ADDRS \
   -vvv
 
 read -p "Enter LatAmBasketIndex address: " BASKET_INDEX
@@ -47,9 +48,9 @@ echo "PHASE 2: Deploying StabilizerVault (~0.128 MATIC)"
 echo "=================================================="
 forge script script/DeployStabilizerVault.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   --verify \
-  --sender $DEPLOYER_ADDRS \
   -vvv
 
 read -p "Enter StabilizerVault address: " STABILIZER_VAULT
@@ -59,7 +60,7 @@ echo "Setting minter..."
 cast send $LUKAS_TOKEN \
   "setMinter(address)" $STABILIZER_VAULT \
   --rpc-url $AMOY_RPC_URL \
-  --private-key $PRIVATE_KEY
+  --account "$DEPLOYER_KEYSTORE"
 
 # Phase 3: Deploy Uniswap V4
 echo "=================================================="
@@ -67,8 +68,8 @@ echo "PHASE 3: Deploying Uniswap V4 (~0.350 MATIC)"
 echo "=================================================="
 forge script script/DeployUniswapV4.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
-  --sender $DEPLOYER_ADDRS \
   --verify \
   -vvv
 
@@ -85,8 +86,8 @@ echo "PHASE 4: Deploying LukasHook (~0.125 MATIC)"
 echo "=================================================="
 forge script script/DeployLukasHook.s.sol \
   --rpc-url $AMOY_RPC_URL \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
-  --sender $DEPLOYER_ADDRS \
   --verify \
   -vvv
 
@@ -102,17 +103,17 @@ echo "PHASE 5: Initializing Pool (~0.025 MATIC)"
 echo "=================================================="
 forge script script/InitializePool.s.sol \
   --rpc-url $AMOY_RPC_URL \
-  --sender $DEPLOYER_ADDRS \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   -vvv
 
 # Approve tokens
 echo "Approving tokens..."
 cast send $LUKAS_TOKEN "approve(address,uint256)" $POOL_MANAGER $(cast --to-wei 10000) \
-  --rpc-url $AMOY_RPC_URL --private-key $PRIVATE_KEY
+  --rpc-url $AMOY_RPC_URL --account "$DEPLOYER_KEYSTORE"
 
 cast send $USDC_TOKEN "approve(address,uint256)" $POOL_MANAGER $(cast --to-wei 10000) \
-  --rpc-url $AMOY_RPC_URL --private-key $PRIVATE_KEY
+  --rpc-url $AMOY_RPC_URL --account "$DEPLOYER_KEYSTORE"
 
 # Update AddLiquidity script
 sed -i "s|address poolManager = address(0);|address poolManager = $POOL_MANAGER;|" script/AddLiquidity.s.sol
@@ -123,7 +124,7 @@ echo "PHASE 6: Adding Liquidity (~0.020 MATIC)"
 echo "=================================================="
 forge script script/AddLiquidity.s.sol \
   --rpc-url $AMOY_RPC_URL \
-  --sender $DEPLOYER_ADDRS \
+  --account "$DEPLOYER_KEYSTORE" --sender "$DEPLOYER_ADDRESS" \
   --broadcast \
   -vvv
 

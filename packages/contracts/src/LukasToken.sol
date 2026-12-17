@@ -18,6 +18,7 @@ pragma solidity ^0.8.24;
 contract LukasToken {
     string public constant name = "LUKAS";
     string public constant symbol = "LKS";
+    string public constant contractVersion = "2.0.0";
     uint8 public constant decimals = 18;
     
     uint256 public totalSupply;
@@ -96,6 +97,9 @@ contract LukasToken {
      * @param amount Amount to burn
      */
     function burn(address from, uint256 amount) external onlyMinter {
+        // The vault may burn only LUKAS it holds after an open-market buyback.
+        // This prevents the minter role from destroying an arbitrary holder's balance.
+        if (from != msg.sender) revert Unauthorized();
         if (balanceOf[from] < amount) revert InsufficientBalance();
         balanceOf[from] -= amount;
         totalSupply -= amount;
@@ -114,6 +118,7 @@ contract LukasToken {
     }
     
     function transfer(address to, uint256 amount) external returns (bool) {
+        if (to == address(0)) revert ZeroAddress();
         if (balanceOf[msg.sender] < amount) revert InsufficientBalance();
         balanceOf[msg.sender] -= amount;
         balanceOf[to] += amount;
@@ -122,12 +127,14 @@ contract LukasToken {
     }
     
     function approve(address spender, uint256 amount) external returns (bool) {
+        if (spender == address(0)) revert ZeroAddress();
         allowance[msg.sender][spender] = amount;
         emit Approval(msg.sender, spender, amount);
         return true;
     }
     
     function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        if (to == address(0)) revert ZeroAddress();
         if (balanceOf[from] < amount) revert InsufficientBalance();
         if (allowance[from][msg.sender] < amount) revert InsufficientAllowance();
         

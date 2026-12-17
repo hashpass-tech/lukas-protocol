@@ -63,7 +63,9 @@ export default function Web3SettingsPanel({
     );
   }, [contract.deployment.network]);
 
-  const explorerUrl = `${networkConfig.explorerUrl}/address/${contract.deployment.address}`;
+  const explorerUrl = contract.deployment.address
+    ? `${networkConfig.explorerUrl}/address/${contract.deployment.address}`
+    : null;
 
   return (
     <div className="space-y-6">
@@ -129,25 +131,31 @@ export default function Web3SettingsPanel({
               <p className="text-xs text-slate-400 mb-2">Explorer URL</p>
               <p className="text-sm font-mono text-slate-300 break-all">{networkConfig.explorerUrl}</p>
             </div>
+            {explorerUrl && (
+              <a
+                href={explorerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 hover:bg-slate-700 rounded transition-colors flex-shrink-0"
+                title="View on block explorer"
+              >
+                <ExternalLink className="w-5 h-5 text-blue-400" />
+              </a>
+            )}
+          </div>
+          {explorerUrl ? (
             <a
               href={explorerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 hover:bg-slate-700 rounded transition-colors flex-shrink-0"
-              title="View on block explorer"
+              className="inline-flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
             >
-              <ExternalLink className="w-5 h-5 text-blue-400" />
+              View Contract on Explorer
+              <ExternalLink className="w-4 h-4" />
             </a>
-          </div>
-          <a
-            href={explorerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
-          >
-            View Contract on Explorer
-            <ExternalLink className="w-4 h-4" />
-          </a>
+          ) : (
+            <p className="text-sm text-amber-400">No contract address is recorded for this network yet.</p>
+          )}
         </div>
       </div>
 
