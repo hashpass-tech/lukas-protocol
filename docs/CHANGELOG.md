@@ -1,3 +1,14 @@
+## [0.2.50](https://github.com/hashpass-tech/lukas-protocol/compare/v0.2.49...v0.2.50) (2026-12-17)
+
+
+### Features
+
+* publish manuscript catalog and clarify LUKAS reference ([d04ae4c](https://github.com/hashpass-tech/lukas-protocol/commit/d04ae4cd429611a8f919b9d9750f888125325127))
+
+
+
+
+
 ## [0.2.49](https://github.com/hashpass-tech/lukas-protocol/compare/v0.2.48...v0.2.49) (2026-12-17)
 
 

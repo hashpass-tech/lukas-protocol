@@ -97,11 +97,11 @@ This is a **Turborepo** monorepo containing:
 
 ---
 
-## 📋 Latest Changes (v0.2.49)
+## 📋 Latest Changes (v0.2.50)
 
 ### Features
 
-* improve contract dashboard readability and token grouping ([3480242](https://github.com/hashpass-tech/lukas-protocol/commit/3480242cad7a8d19cefc8cc9a5e175b419356925))
+* publish manuscript catalog and clarify LUKAS reference ([d04ae4c](https://github.com/hashpass-tech/lukas-protocol/commit/d04ae4cd429611a8f919b9d9750f888125325127))
 
 For full version history, see [CHANGELOG.md](./CHANGELOG.md) and [GitHub releases](https://github.com/hashpass-tech/lukas-protocol/releases)
 
