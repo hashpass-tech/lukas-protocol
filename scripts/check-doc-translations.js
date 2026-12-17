@@ -14,7 +14,11 @@ function markdownFiles(directory) {
 }
 
 function codeBlocks(content) {
-  return Array.from(content.matchAll(/```[\s\S]*?```/g), (match) => match[0]);
+  // Blank lines vary between translated Markdown editors and do not alter the
+  // code examples; preserve all nonblank lines and fence metadata for comparison.
+  return Array.from(content.matchAll(/```[\s\S]*?```/g), (match) =>
+    match[0].replace(/\r\n/g, '\n').replace(/\n(?:[ \t]*\n)+/g, '\n'),
+  );
 }
 
 function linkTargets(content) {

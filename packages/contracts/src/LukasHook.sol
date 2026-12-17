@@ -31,7 +31,11 @@ contract LukasHook is BaseHook, Initializable, UUPSUpgradeable {
 
     // ERC-7201: keccak256(abi.encode(uint256(keccak256("lukas.storage.LukasHook")) - 1)) & ~bytes32(uint256(0xff))
     bytes32 private constant LUKAS_HOOK_STORAGE = 0xf018f80e860a85aa49d50edca1c731b685d2a631e0fccc83939dd52a3ff01700;
-    uint8 private constant OBSERVATION_CAPACITY = 64;
+    // Keep the original 64-entry ring in place for proxy storage compatibility.
+    // The appended history ring holds over 30 minutes even with one observation
+    // per second (timestamps are deduplicated within each second).
+    uint8 private constant LEGACY_OBSERVATION_CAPACITY = 64;
+    uint16 private constant OBSERVATION_HISTORY_CAPACITY = 2048;
     uint32 public constant MIN_TWAP_WINDOW = 30 minutes;
     uint32 public constant MAX_TWAP_WINDOW = 7 days;
 
@@ -48,6 +52,10 @@ contract LukasHook is BaseHook, Initializable, UUPSUpgradeable {
         int24 lastTick;
         uint8 nextIndex;
         uint8 count;
+        // Append-only extension: do not reorder or resize the legacy fields above.
+        Observation[2048] history;
+        uint16 historyNextIndex;
+        uint16 historyCount;
     }
 
     /// @custom:storage-location erc7201:lukas.storage.LukasHook
@@ -216,7 +224,7 @@ contract LukasHook is BaseHook, Initializable, UUPSUpgradeable {
         _validatePair(key);
 
         PoolObservations storage observations = _hookStorage().poolObservations[key.toId()];
-        if (observations.count == 0) revert InsufficientTwapHistory();
+        if (observations.historyCount == 0 && observations.count == 0) revert InsufficientTwapHistory();
 
         uint32 now32 = uint32(block.timestamp);
         uint32 target;
@@ -242,17 +250,63 @@ contract LukasHook is BaseHook, Initializable, UUPSUpgradeable {
         twapPrice = _normalizeRawPrice(key, rawPriceX30);
     }
 
+    /// @notice Copy observations from the legacy ring after upgrading an existing proxy.
+    /// @dev Call once per active pool before resuming normal swaps; the first swap also migrates lazily.
+    function migrateObservationHistory(PoolKey calldata key) external onlyOwner returns (uint16 copied) {
+        _validatePair(key);
+        PoolObservations storage observations = _hookStorage().poolObservations[key.toId()];
+        uint16 previousCount = observations.historyCount;
+        _migrateLegacyObservations(observations);
+        copied = observations.historyCount - previousCount;
+    }
+
     function _cumulativeAt(PoolObservations storage observations, uint32 target)
         private
         view
         returns (bool found, int56 cumulativeAtTarget)
     {
+        if (observations.historyCount == 0) return _legacyCumulativeAt(observations, target);
+
+        uint16 oldest = uint16(
+            (uint256(observations.historyNextIndex) + OBSERVATION_HISTORY_CAPACITY - observations.historyCount)
+                % OBSERVATION_HISTORY_CAPACITY
+        );
+        uint256 low;
+        uint256 high = observations.historyCount;
+        while (low < high) {
+            uint256 middle = low + (high - low) / 2;
+            uint16 candidateIndex = uint16((uint256(oldest) + middle) % OBSERVATION_HISTORY_CAPACITY);
+            int32 relativeTime;
+            unchecked {
+                relativeTime = int32(observations.history[candidateIndex].timestamp - target);
+            }
+            if (relativeTime <= 0) low = middle + 1;
+            else high = middle;
+        }
+        if (low == 0) return (false, 0);
+
+        uint16 index = uint16((uint256(oldest) + low - 1) % OBSERVATION_HISTORY_CAPACITY);
+        Observation storage observation = observations.history[index];
+        uint32 elapsed;
+        unchecked {
+            elapsed = target - observation.timestamp;
+        }
+        cumulativeAtTarget = observation.tickCumulative + int56(observation.tick) * int56(uint56(elapsed));
+        return (true, cumulativeAtTarget);
+    }
+
+    function _legacyCumulativeAt(PoolObservations storage observations, uint32 target)
+        private
+        view
+        returns (bool found, int56 cumulativeAtTarget)
+    {
         uint8 oldest = uint8(
-            (uint256(observations.nextIndex) + OBSERVATION_CAPACITY - observations.count) % OBSERVATION_CAPACITY
+            (uint256(observations.nextIndex) + LEGACY_OBSERVATION_CAPACITY - observations.count)
+                % LEGACY_OBSERVATION_CAPACITY
         );
 
         for (uint256 i; i < observations.count; ++i) {
-            uint8 index = uint8((uint256(oldest) + i) % OBSERVATION_CAPACITY);
+            uint8 index = uint8((uint256(oldest) + i) % LEGACY_OBSERVATION_CAPACITY);
             Observation storage observation = observations.observations[index];
             int32 relativeTime;
             unchecked {
@@ -280,7 +334,8 @@ contract LukasHook is BaseHook, Initializable, UUPSUpgradeable {
     function _recordCurrentObservation(PoolKey calldata key) private {
         PoolId poolId = key.toId();
         PoolObservations storage observations = _hookStorage().poolObservations[poolId];
-        if (observations.count == 0) revert InsufficientTwapHistory();
+        if (observations.historyCount == 0) _migrateLegacyObservations(observations);
+        if (observations.historyCount == 0) revert InsufficientTwapHistory();
 
         (, int24 currentTick,,) = poolManager.getSlot0(poolId);
         uint32 timestamp = uint32(block.timestamp);
@@ -297,16 +352,35 @@ contract LukasHook is BaseHook, Initializable, UUPSUpgradeable {
     function _writeObservation(PoolId poolId, PoolObservations storage observations, uint32 timestamp, int24 tick)
         private
     {
-        uint8 latestIndex = observations.nextIndex == 0 ? OBSERVATION_CAPACITY - 1 : observations.nextIndex - 1;
-        if (observations.count != 0 && observations.observations[latestIndex].timestamp == timestamp) {
-            observations.observations[latestIndex] = Observation(timestamp, observations.tickCumulative, tick);
+        uint16 latestIndex = observations.historyNextIndex == 0
+            ? OBSERVATION_HISTORY_CAPACITY - 1
+            : observations.historyNextIndex - 1;
+        if (observations.historyCount != 0 && observations.history[latestIndex].timestamp == timestamp) {
+            observations.history[latestIndex] = Observation(timestamp, observations.tickCumulative, tick);
         } else {
-            observations.observations[observations.nextIndex] =
+            observations.history[observations.historyNextIndex] =
                 Observation(timestamp, observations.tickCumulative, tick);
-            observations.nextIndex = uint8((uint256(observations.nextIndex) + 1) % OBSERVATION_CAPACITY);
-            if (observations.count < OBSERVATION_CAPACITY) ++observations.count;
+            observations.historyNextIndex =
+                uint16((uint256(observations.historyNextIndex) + 1) % OBSERVATION_HISTORY_CAPACITY);
+            if (observations.historyCount < OBSERVATION_HISTORY_CAPACITY) ++observations.historyCount;
         }
         emit TickObservationRecorded(poolId, timestamp, tick);
+    }
+
+    function _migrateLegacyObservations(PoolObservations storage observations) private {
+        if (observations.historyCount != 0 || observations.count == 0) return;
+
+        uint8 oldest = uint8(
+            (uint256(observations.nextIndex) + LEGACY_OBSERVATION_CAPACITY - observations.count)
+                % LEGACY_OBSERVATION_CAPACITY
+        );
+        for (uint256 i; i < observations.count; ++i) {
+            uint8 legacyIndex = uint8((uint256(oldest) + i) % LEGACY_OBSERVATION_CAPACITY);
+            observations.history[observations.historyNextIndex] = observations.observations[legacyIndex];
+            observations.historyNextIndex =
+                uint16((uint256(observations.historyNextIndex) + 1) % OBSERVATION_HISTORY_CAPACITY);
+            ++observations.historyCount;
+        }
     }
 
     function _calculateDeviation(uint256 poolPrice, uint256 fairPrice)

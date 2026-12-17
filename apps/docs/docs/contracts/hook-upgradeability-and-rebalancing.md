@@ -25,7 +25,7 @@ flowchart LR
 
 The hook checks the LUKAS/USDC pair and the token decimals (LUKAS 18, USDC 6). On swaps it records the current tick, reports spot deviation from the basket fair price, and emits a rebalance signal when the configured threshold is crossed. If an oracle read fails, the hook lets the user's swap complete and emits `OracleObservationUnavailable`; the executor separately rejects stale basket data.
 
-The hook stores up to 64 timestamped tick observations per pool. A caller can request a TWAP only for a 30-minute to 7-day window with a retained observation at or before the window start. Missing history reverts. If very frequent swaps push the start observation out of the ring, TWAP reads fail closed until enough history is available again.
+The hook stores a 2,048-entry timestamped tick history per pool and records at most one observation per second. This retains the required 30-minute minimum window even at one new timestamp every second, and binary search keeps history lookups logarithmic. The API accepts windows up to 7 days, but longer windows still require their start observation to remain in the ring; a missing observation reverts. Existing proxies keep the original 64-entry fields in place for storage compatibility. After upgrading one, the owner should call `migrateObservationHistory(key)` once per active pool before normal trading resumes; the first swap also migrates lazily if needed.
 
 An authorized keeper calls the separate executor. It is bound to one PoolKey, starts paused, rejects stale basket feeds, selects direction from the hook TWAP, and executes one exact-input PoolManager swap. Owner-configured input caps, a deviation threshold, a cooldown, and a maximum 5% slippage bound constrain each trade.
 
@@ -48,7 +48,7 @@ Uniswap v4 stores the hook address in the pool's `PoolKey`. The address's low 14
 
 The proxy uses OpenZeppelin's ERC-1967 and UUPS implementation. Its initializer runs atomically at deployment, the implementation disables its own initializers, hook state uses an ERC-7201 namespace, and only the configured owner can authorize an upgrade. A UUPS implementation upgrade preserves the proxy address and its permission bits.
 
-This proxy/hook combination is a tested design inference from the Uniswap and OpenZeppelin mechanisms, not a Uniswap-endorsed upgrade pattern. The focused suite covers permission-mined proxies, both token orderings, UUPS state preservation, and bounded buys/sells. The end-to-end suite uses the actual basket, vault, token, synthetic peso AMMs, and local Uniswap v4 PoolManager to exercise user trades, index changes, mint/sell, buy/burn, and a proposed weight-version change. A Sepolia fork test and automated storage-layout validation are still required.
+This proxy/hook combination is a tested design inference from the Uniswap and OpenZeppelin mechanisms, not a Uniswap-endorsed upgrade pattern. The focused suite covers permission-mined proxies, both token orderings, UUPS state preservation, bounded buys/sells, 70 swaps across 12-second blocks, and migration from the legacy observation ring. The end-to-end suite uses the actual basket, vault, token, synthetic peso AMMs, and local Uniswap v4 PoolManager to exercise user trades, index changes, mint/sell, buy/burn, and a proposed weight-version change. A Sepolia fork test and automated storage-layout validation are still required.
 
 If a future hook release changes permission bits, the old pool cannot adopt them. Deploy a new hook proxy at an address with the new flags, initialize a new PoolKey, then plan liquidity migration explicitly.
 
@@ -56,7 +56,7 @@ If a future hook release changes permission bits, the old pool cannot adopt them
 
 The UUPS owner can install new code. For testnet use, set this to a controlled multisig where possible. Before production, place upgrades behind a timelock and use a multisig as its proposer/executor. A timelock is not built into the current hook.
 
-For every upgrade, keep storage in the existing namespace append-only, add new setup through a one-time versioned reinitializer, lock the implementation, run automated OpenZeppelin storage compatibility validation, and test the upgrade against the actual proxy and PoolManager. `contractVersion()` tracks implementation logic separately from the monorepo's npm version.
+For every upgrade, keep storage in the existing namespace append-only, including nested pool state, add new setup through a one-time versioned reinitializer, lock the implementation, run automated OpenZeppelin storage compatibility validation, and test the upgrade against the actual proxy and PoolManager. `contractVersion()` tracks implementation logic separately from the monorepo's npm version.
 
 ## Deploy and test
 
@@ -78,6 +78,8 @@ npm run swap:sepolia:smoke:broadcast
 ```
 
 The first command for each deployment simulates only; its `:broadcast` companion sends transactions. The vault script also sets the new token's minter to the vault. After deploying the hook, `deploy:sepolia:swap-stack` initializes a new pool at the basket reference price, adds a test-only liquidity position, deploys the paused executor, and authorizes it in the vault. It defaults to 1,000 LUKAS of initial liquidity and needs sufficient LUKAS and USDC in the deployer account. The executor starts paused and has no enabled operator. The smoke command submits a bounded exact-input swap through Uniswap's official Sepolia `PoolSwapTest` helper; it defaults to selling LUKAS and checks a 5% minimum output against the fresh basket price. Confirm the helper and PoolManager addresses against [Uniswap's deployment list](https://developers.uniswap.org/docs/protocols/v4/deployments), and verify live bytecode and all deployment dependencies before broadcasting. Let the hook accumulate at least its 30-minute minimum TWAP before testing a rebalance.
+
+The interactive `packages/contracts/deploy.sh` and `deploy-minimal.sh` wrappers target Polygon Amoy and now pass addresses through environment variables instead of modifying Solidity files. The shared vault script permits Sepolia (`11155111`) and Amoy (`80002`). Set `AMOY_USDC_ADDRESS` to override the wrappers' default Amoy USDC address.
 
 This workspace has not broadcast a new contract deployment or swap. Its Sepolia RPC hostname did not resolve and no encrypted Foundry deployer keystore is installed, so the scripts have not been simulated against live Sepolia in this release.
 

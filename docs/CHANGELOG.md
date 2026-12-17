@@ -1,5 +1,10 @@
 ## [0.2.48](https://github.com/hashpass-tech/lukas-protocol/compare/v0.2.46...v0.2.48) (2026-12-17)
 
+### Bug Fixes
+
+- Preserve the 30-minute LUKAS hook TWAP window under frequent swaps, with append-only proxy storage and legacy observation migration.
+- Restore the Polygon Amoy deployment wrappers by accepting Amoy in the vault script and passing addresses through environment variables.
+- Document the Spanish and Portuguese locale-specific Docusaurus development commands.
 
 ### Features
 

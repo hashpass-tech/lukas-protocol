@@ -12,6 +12,8 @@ echo "=================================================="
 # Set existing addresses
 LUKAS_TOKEN="0x63524b53983960231b7b86CDEdDf050Ceb9263Cb"
 USDC_TOKEN="0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582"
+export LUKAS_TOKEN
+export LUKAS_USDC="${AMOY_USDC_ADDRESS:-$USDC_TOKEN}"
 
 if [ -z "$DEPLOYER_KEYSTORE" ] || [ -z "$DEPLOYER_ADDRESS" ]; then
     echo "Set DEPLOYER_KEYSTORE and DEPLOYER_ADDRESS."
@@ -38,9 +40,7 @@ forge script script/DeployLatAmBasketIndex.s.sol \
 
 read -p "Enter LatAmBasketIndex address: " BASKET_INDEX
 
-# Update StabilizerVault script
-sed -i "s|address constant LUKAS_TOKEN = address(0);|address constant LUKAS_TOKEN = $LUKAS_TOKEN;|" script/DeployStabilizerVault.s.sol
-sed -i "s|address constant BASKET_INDEX = address(0);|address constant BASKET_INDEX = $BASKET_INDEX;|" script/DeployStabilizerVault.s.sol
+export LUKAS_BASKET_INDEX="$BASKET_INDEX"
 
 # Phase 2: Deploy StabilizerVault
 echo "=================================================="
@@ -75,10 +75,9 @@ forge script script/DeployUniswapV4.s.sol \
 
 read -p "Enter PoolManager address: " POOL_MANAGER
 
-# Update LukasHook script
-sed -i "s|address constant BASKET_INDEX = address(0);|address constant BASKET_INDEX = $BASKET_INDEX;|" script/DeployLukasHook.s.sol
-sed -i "s|address constant STABILIZER_VAULT = address(0);|address constant STABILIZER_VAULT = $STABILIZER_VAULT;|" script/DeployLukasHook.s.sol
-sed -i "s|address constant LUKAS_TOKEN = address(0);|address constant LUKAS_TOKEN = $LUKAS_TOKEN;|" script/DeployLukasHook.s.sol
+export LUKAS_POOL_MANAGER="$POOL_MANAGER"
+export LUKAS_STABILIZER_VAULT="$STABILIZER_VAULT"
+export LUKAS_HOOK_OWNER="$DEPLOYER_ADDRESS"
 
 # Phase 4: Deploy LukasHook
 echo "=================================================="

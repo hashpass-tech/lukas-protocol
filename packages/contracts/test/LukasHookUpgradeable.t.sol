@@ -41,6 +41,8 @@ contract LukasHookUpgradeableTest is Deployers {
     uint160 private constant PERMISSION_MASK = (1 << 14) - 1;
     uint160 private constant REQUIRED_PERMISSIONS = (1 << 13) | (1 << 6);
     uint256 private constant MAX_SALT_ATTEMPTS = 500_000;
+    bytes32 private constant LUKAS_HOOK_STORAGE =
+        0xf018f80e860a85aa49d50edca1c731b685d2a631e0fccc83939dd52a3ff01700;
 
     LukasToken private lukas;
     MockERC20 private usdc;
@@ -187,6 +189,58 @@ contract LukasHookUpgradeableTest is Deployers {
         assertGt(amountOut, 0);
         assertGt(priceAfterBuy, priceAfterSell, "executor buy should raise the pool price");
         assertLt(lukas.totalSupply(), supplyBefore, "the buyback output should be burned by the vault");
+    }
+
+    function testTwapHistorySurvivesMoreThanLegacyCapacityOfFrequentSwaps() public {
+        bool sellLukasZeroForOne = address(lukas) < address(usdc);
+        uint256 twapEnd = block.timestamp + hook.MIN_TWAP_WINDOW();
+
+        // The old 64-entry ring lost the initial observation after this many
+        // 12-second blocks, leaving less than the 30-minute minimum window.
+        for (uint256 i; i < 70; ++i) {
+            vm.warp(block.timestamp + 12);
+            vm.roll(block.number + 1);
+            swapRouter.swap(
+                key,
+                IPoolManager.SwapParams({
+                    zeroForOne: sellLukasZeroForOne,
+                    amountSpecified: -int256(1e15),
+                    sqrtPriceLimitX96: sellLukasZeroForOne ? MIN_PRICE_LIMIT : MAX_PRICE_LIMIT
+                }),
+                PoolSwapTest.TestSettings({takeClaims: false, settleUsingBurn: false}),
+                bytes("")
+            );
+        }
+
+        vm.warp(twapEnd);
+        (uint256 twapPrice,) = hook.getTwapPrice(key, hook.MIN_TWAP_WINDOW());
+        assertGt(twapPrice, 0, "frequent swaps must not erase the minimum TWAP window");
+    }
+
+    function testLegacyObservationRingMigratesIntoAppendOnlyHistory() public {
+        // Recreate the pre-history-ring proxy state in the namespaced storage:
+        // the mapping is field 5, the legacy ring starts at offset 0, its packed
+        // metadata is at offset 64, and the appended ring starts at offset 65.
+        bytes32 observationsSlot = keccak256(abi.encode(key.toId(), uint256(LUKAS_HOOK_STORAGE) + 5));
+        bytes32 legacyObservation = vm.load(address(hook), bytes32(uint256(observationsSlot) + 65));
+        vm.store(address(hook), observationsSlot, legacyObservation);
+        vm.store(address(hook), bytes32(uint256(observationsSlot) + 65), bytes32(0));
+
+        bytes32 legacyMetadataSlot = bytes32(uint256(observationsSlot) + 64);
+        uint256 legacyMetadata = uint256(vm.load(address(hook), legacyMetadataSlot));
+        vm.store(
+            address(hook),
+            legacyMetadataSlot,
+            bytes32(legacyMetadata | (uint256(1) << 112) | (uint256(1) << 120))
+        );
+        bytes32 historyMetadataSlot = bytes32(uint256(observationsSlot) + 65 + 2048);
+        vm.store(address(hook), historyMetadataSlot, bytes32(0));
+
+        vm.warp(block.timestamp + hook.MIN_TWAP_WINDOW());
+        assertEq(hook.migrateObservationHistory(key), 1);
+        (uint256 twapPrice,) = hook.getTwapPrice(key, hook.MIN_TWAP_WINDOW());
+        assertGt(twapPrice, 0, "migrated observations must still support the minimum TWAP");
+        assertEq(hook.migrateObservationHistory(key), 0, "a migrated pool must not be copied twice");
     }
 
     function testInverseTokenOrderingNormalizesToSameHumanPrice() public {

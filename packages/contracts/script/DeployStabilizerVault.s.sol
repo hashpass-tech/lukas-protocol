@@ -19,7 +19,7 @@ contract DeployStabilizerVault is Script {
     uint256 constant COOLDOWN_PERIOD = 1 hours; // 1 hour between stabilizations
 
     function run() external {
-        require(block.chainid == 11_155_111, "Sepolia only");
+        require(block.chainid == 11_155_111 || block.chainid == 80_002, "Sepolia or Amoy only");
         address lukasToken = vm.envAddress("LUKAS_TOKEN");
         address basketIndex = vm.envAddress("LUKAS_BASKET_INDEX");
         address usdcToken = vm.envAddress("LUKAS_USDC");
@@ -57,7 +57,7 @@ contract DeployStabilizerVault is Script {
         console.log("");
         console.log("NEXT STEPS:");
         console.log("1. Save StabilizerVault address:", address(vault));
-        console.log("2. Verify the Sepolia vault and minter configuration.");
+        console.log("2. Verify the vault and minter configuration on the selected testnet.");
         console.log("3. Deploy the UUPS hook proxy and rebalance executor.");
         console.log("========================================");
 
