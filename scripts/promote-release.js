@@ -28,7 +28,8 @@ function capture(command, commandArgs, allowFailure = false) {
     throw new Error(command + ' ' + commandArgs.join(' ') + ' failed' + (detail ? ': ' + detail : ''));
   }
   if (result.status !== 0 && result.error) throw result.error;
-  return { status: result.status, stdout: (result.stdout || '').trim(), stderr: (result.stderr || '').trim() };
+  const stripLineEnding = (value) => (value || '').replace(/(?:\r?\n)+$/, '');
+  return { status: result.status, stdout: stripLineEnding(result.stdout), stderr: stripLineEnding(result.stderr) };
 }
 
 function run(command, commandArgs) {
