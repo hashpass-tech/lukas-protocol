@@ -34,7 +34,7 @@ export default function ViewToggle({ currentView, onViewChange }: ViewToggleProp
           aria-pressed={currentView === view.id}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-all ${
             currentView === view.id
-              ? 'bg-blue-500 text-white dark:bg-blue-500 dark:text-white'
+              ? 'bg-blue-700 text-white dark:bg-blue-700 dark:text-white'
               : 'text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
           }`}
         >

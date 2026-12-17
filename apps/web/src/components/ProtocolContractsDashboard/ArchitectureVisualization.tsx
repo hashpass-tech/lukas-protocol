@@ -32,6 +32,52 @@ const CATEGORY_COLORS: Record<string, string> = {
   'default': '#64748b',
 };
 
+const TOKEN_GROUP_NODE_ID = 'token-contracts-group';
+
+interface ArchitectureNodeDescriptor {
+  id: string;
+  name: string;
+  category: string;
+  status: string;
+}
+
+function getArchitectureNodes(contracts: Contract[]): ArchitectureNodeDescriptor[] {
+  const tokenContracts = contracts.filter((contract) => contract.category === 'Token');
+  const tokenGroup: ArchitectureNodeDescriptor | null = tokenContracts.length > 0
+    ? {
+        id: TOKEN_GROUP_NODE_ID,
+        name: `Tokens (${tokenContracts.length})`,
+        category: 'Token',
+        status: tokenContracts.every((contract) => contract.state.status === 'active')
+          ? 'active'
+          : tokenContracts.some((contract) => contract.state.status === 'testing')
+            ? 'testing'
+            : 'deprecated',
+      }
+    : null;
+
+  const nodes: ArchitectureNodeDescriptor[] = [];
+  let tokenGroupAdded = false;
+  for (const contract of contracts) {
+    if (contract.category === 'Token') {
+      if (!tokenGroupAdded && tokenGroup) {
+        nodes.push(tokenGroup);
+        tokenGroupAdded = true;
+      }
+      continue;
+    }
+
+    nodes.push({
+      id: contract.id,
+      name: contract.name,
+      category: contract.category,
+      status: contract.state.status,
+    });
+  }
+
+  return nodes;
+}
+
 // Connection types with descriptions
 const CONNECTION_TYPES = {
   dependency: { color: '#3b82f6', label: 'Dependency', desc: 'Contract depends on another (one-way)', dashed: false },
@@ -69,7 +115,7 @@ function Node3D({ data, isSelected, onSelect }: { data: NodeData; isSelected: bo
     }
   });
 
-  const size = data.category === 'Core' ? 0.5 : data.category === 'Token' ? 0.4 : 0.35;
+  const size = data.category === 'Core' ? 0.5 : data.category === 'Token' ? 0.58 : 0.35;
   const statusColor = data.status === 'active' ? '#22c55e' : data.status === 'testing' ? '#eab308' : '#ef4444';
 
   return (
@@ -149,14 +195,15 @@ function Scene3D({ contracts, selectedNode, onSelectNode }: { contracts: Contrac
   const { nodes, connections } = useMemo(() => {
     const nodeData: NodeData[] = [];
     const connectionData: ConnectionData[] = [];
+    const architectureNodes = getArchitectureNodes(contracts);
     const radius = 5;
-    const angleStep = (Math.PI * 2) / Math.max(contracts.length, 1);
+    const angleStep = (Math.PI * 2) / Math.max(architectureNodes.length, 1);
 
-    contracts.forEach((contract, index) => {
+    architectureNodes.forEach((contract, index) => {
       const angle = angleStep * index;
       const heightOffset = (index % 3 - 1) * 0.4;
       const position: [number, number, number] = [Math.cos(angle) * radius, heightOffset, Math.sin(angle) * radius];
-      nodeData.push({ id: contract.id, name: contract.name, category: contract.category, status: contract.state.status, position, color: CATEGORY_COLORS[contract.category] || CATEGORY_COLORS.default });
+      nodeData.push({ id: contract.id, name: contract.name, category: contract.category, status: contract.status, position, color: CATEGORY_COLORS[contract.category] || CATEGORY_COLORS.default });
     });
 
     // Create connections with proper types
@@ -225,9 +272,9 @@ function Visualization2D({ contracts, selectedNode, onSelectNode, svgRef }: {
     svg.call(zoom);
     const g = svg.append('g');
 
-    const nodes: D3Node[] = contracts.map((c) => ({
-      id: c.id, name: c.name, category: c.category, status: c.state.status,
-      radius: c.category === 'Core' ? 40 : c.category === 'Token' ? 35 : 30,
+    const nodes: D3Node[] = getArchitectureNodes(contracts).map((c) => ({
+      id: c.id, name: c.name, category: c.category, status: c.status,
+      radius: c.category === 'Core' ? 40 : c.category === 'Token' ? 44 : 30,
     }));
 
     const links: D3Link[] = [];
@@ -357,12 +404,15 @@ function Visualization2D({ contracts, selectedNode, onSelectNode, svgRef }: {
 // ============== MAIN COMPONENT ==============
 
 export default function ArchitectureVisualization({ contracts }: ArchitectureVisualizationProps) {
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>('2d');
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [key3D, setKey3D] = useState(0);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const selectedContract = contracts.find(c => c.id === selectedNode);
+  const selectedTokenGroup = selectedNode === TOKEN_GROUP_NODE_ID
+    ? contracts.filter((contract) => contract.category === 'Token')
+    : [];
   const contractsByCategory = contracts.reduce((acc, contract) => {
     if (!acc[contract.category]) acc[contract.category] = [];
     acc[contract.category].push(contract);
@@ -427,12 +477,28 @@ export default function ArchitectureVisualization({ contracts }: ArchitectureVis
           )}
         </div>
 
+        {selectedTokenGroup.length > 0 && (
+          <div className="absolute top-4 left-4 z-10 bg-card/95 backdrop-blur-sm border border-border rounded-lg p-4 max-w-xs max-h-[480px] overflow-y-auto">
+            <h3 className="font-semibold text-foreground mb-1">Token contracts</h3>
+            <p className="text-sm text-muted-foreground mb-3">{selectedTokenGroup.length} contracts grouped in this node. Select one for details.</p>
+            <div className="space-y-1">
+              {selectedTokenGroup.map((contract) => (
+                <button key={contract.id} type="button" onClick={() => setSelectedNode(contract.id)}
+                  className="w-full flex items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="truncate">{contract.name}</span>
+                  <span className="text-xs text-muted-foreground capitalize">{contract.state.status}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {selectedContract && (
           <div className="absolute top-4 left-4 z-10 bg-card/95 backdrop-blur-sm border border-border rounded-lg p-4 max-w-xs">
             <h3 className="font-semibold text-foreground mb-2">{selectedContract.name}</h3>
             <div className="space-y-1 text-sm">
               <p className="text-muted-foreground">Category: <span className="text-foreground">{selectedContract.category}</span></p>
-              <p className="text-muted-foreground">Status: <span className={selectedContract.state.status === 'active' ? 'text-green-400' : selectedContract.state.status === 'testing' ? 'text-yellow-400' : 'text-red-400'}>{selectedContract.state.status}</span></p>
+              <p className="text-muted-foreground">Status: <span className={selectedContract.state.status === 'active' ? 'text-green-700 dark:text-green-400' : selectedContract.state.status === 'testing' ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400'}>{selectedContract.state.status}</span></p>
               <p className="text-muted-foreground">Version: <span className="text-foreground">{selectedContract.state.version}</span></p>
             </div>
           </div>
@@ -463,15 +529,32 @@ export default function ArchitectureVisualization({ contracts }: ArchitectureVis
               <div className="w-4 h-4 rounded-full shadow-lg" style={{ backgroundColor: CATEGORY_COLORS[category] || CATEGORY_COLORS.default, boxShadow: `0 0 10px ${CATEGORY_COLORS[category] || CATEGORY_COLORS.default}` }} />
               <h3 className="font-semibold text-foreground">{category}</h3>
             </div>
-            <div className="space-y-1">
-              {categoryContracts.map((contract) => (
-                <div key={contract.id} onClick={() => setSelectedNode(selectedNode === contract.id ? null : contract.id)}
-                  className={`text-xs flex items-center gap-2 cursor-pointer transition-colors ${selectedNode === contract.id ? 'text-blue-400' : 'text-muted-foreground hover:text-foreground'}`}>
-                  <div className={`w-1.5 h-1.5 rounded-full ${contract.state.status === 'active' ? 'bg-green-500' : contract.state.status === 'testing' ? 'bg-yellow-500' : 'bg-red-500'}`} />
-                  {contract.name}
+            {category === 'Token' ? (
+              <details>
+                <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground hover:text-foreground">
+                  Show {categoryContracts.length} token contracts
+                </summary>
+                <div className="space-y-1 mt-2">
+                  {categoryContracts.map((contract) => (
+                    <button key={contract.id} type="button" onClick={() => setSelectedNode(selectedNode === contract.id ? null : contract.id)}
+                      className={`w-full text-left text-xs flex items-center gap-2 rounded px-1 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selectedNode === contract.id ? 'text-blue-700 dark:text-blue-400' : 'text-muted-foreground hover:text-foreground'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${contract.state.status === 'active' ? 'bg-green-500' : contract.state.status === 'testing' ? 'bg-yellow-500' : 'bg-red-500'}`} />
+                      {contract.name}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </details>
+            ) : (
+              <div className="space-y-1">
+                {categoryContracts.map((contract) => (
+                  <button key={contract.id} type="button" onClick={() => setSelectedNode(selectedNode === contract.id ? null : contract.id)}
+                    className={`w-full text-left text-xs flex items-center gap-2 rounded px-1 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selectedNode === contract.id ? 'text-blue-700 dark:text-blue-400' : 'text-muted-foreground hover:text-foreground'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${contract.state.status === 'active' ? 'bg-green-500' : contract.state.status === 'testing' ? 'bg-yellow-500' : 'bg-red-500'}`} />
+                    {contract.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

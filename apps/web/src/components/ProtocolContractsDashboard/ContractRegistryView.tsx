@@ -10,7 +10,7 @@
 import React from 'react';
 import { Contract } from '@/types/contracts';
 import ContractCard from './ContractCard';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ChevronDown } from 'lucide-react';
 import ViewToggle from './ViewToggle';
 
 interface ContractRegistryViewProps {
@@ -33,7 +33,7 @@ export default function ContractRegistryView({
       <div className="flex items-center justify-center py-12">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4" />
-          <p className="text-slate-400">Loading contracts...</p>
+          <p className="text-muted-foreground">Loading contracts...</p>
         </div>
       </div>
     );
@@ -43,8 +43,8 @@ export default function ContractRegistryView({
     return (
       <div className="flex items-center justify-center py-12">
         <div className="text-center">
-          <AlertCircle className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <p className="text-slate-400">No contracts found</p>
+          <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">No contracts found</p>
         </div>
       </div>
     );
@@ -83,12 +83,8 @@ export default function ContractRegistryView({
           <ViewToggle currentView={layoutView} onViewChange={onLayoutViewChange} />
         </div>
       )}
-      {Object.entries(groupedContracts).map(([category, categoryContracts]) => (
-        <div key={category}>
-          <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-            <div className="w-1 h-8 bg-gradient-to-b from-blue-500 to-purple-500 rounded" />
-            {category}
-          </h2>
+      {Object.entries(groupedContracts).map(([category, categoryContracts]) => {
+        const cards = (
           <div className={`grid ${getGridClass()} gap-4`}>
             {categoryContracts.map((contract) => (
               <ContractCard
@@ -99,8 +95,38 @@ export default function ContractRegistryView({
               />
             ))}
           </div>
-        </div>
-      ))}
+        );
+
+        if (category === 'Token') {
+          return (
+            <details key={category} className="group rounded-xl border border-border bg-card">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center gap-3">
+                  <span className="h-8 w-1 rounded bg-gradient-to-b from-blue-500 to-purple-500" />
+                  <span>
+                    <span className="block text-xl font-bold text-foreground">Token contracts</span>
+                    <span className="block text-sm text-muted-foreground">{categoryContracts.length} contracts · collapsed to keep the registry readable</span>
+                  </span>
+                </span>
+                <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="border-t border-border p-4">
+                {cards}
+              </div>
+            </details>
+          );
+        }
+
+        return (
+          <section key={category}>
+            <h2 className="mb-4 flex items-center gap-2 text-2xl font-bold text-foreground">
+              <span className="h-8 w-1 rounded bg-gradient-to-b from-blue-500 to-purple-500" />
+              {category}
+            </h2>
+            {cards}
+          </section>
+        );
+      })}
     </div>
   );
 }
