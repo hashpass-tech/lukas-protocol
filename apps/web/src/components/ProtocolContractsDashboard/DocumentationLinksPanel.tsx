@@ -102,8 +102,8 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
     <div className="space-y-6">
       {/* Main Documentation Links */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-blue-400" />
+        <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <BookOpen className="w-5 h-5 text-blue-700 dark:text-blue-400" />
           Documentation & Links
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -113,18 +113,18 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/20 transition-all"
+              className="group bg-card rounded border border-border p-4 hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/20 transition-all"
             >
               <div className="flex items-start justify-between mb-3">
-                <div className="text-blue-400 group-hover:text-blue-300 transition-colors">
+                <div className="text-blue-700 dark:text-blue-400 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition-colors">
                   {link.icon}
                 </div>
-                <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-blue-400 transition-colors" />
+                <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors" />
               </div>
-              <h4 className="font-semibold text-white group-hover:text-blue-400 transition-colors mb-1">
+              <h4 className="font-semibold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors mb-1">
                 {link.label}
               </h4>
-              <p className="text-xs text-slate-400">{link.description}</p>
+              <p className="text-xs text-muted-foreground">{link.description}</p>
             </a>
           ))}
         </div>
@@ -132,8 +132,8 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
 
       {/* Related Documentation */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <LinkIcon className="w-5 h-5 text-purple-400" />
+        <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <LinkIcon className="w-5 h-5 text-purple-700 dark:text-purple-400" />
           Related Documentation
         </h3>
         <div className="space-y-3">
@@ -142,18 +142,18 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://lukas-latam.com/documentation/docs/protocol/overview"
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center justify-between bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-purple-500 hover:bg-slate-800/50 transition-all"
+            className="group flex items-center justify-between bg-card rounded border border-border p-4 hover:border-purple-500 hover:bg-muted transition-all"
           >
             <div className="flex items-center gap-3">
               <div className="w-2 h-2 bg-purple-400 rounded-full" />
               <div>
-                <p className="font-semibold text-white group-hover:text-purple-400 transition-colors">
+                <p className="font-semibold text-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">
                   Protocol Overview
                 </p>
-                <p className="text-xs text-slate-400">Learn about the LUKAS protocol architecture</p>
+                <p className="text-xs text-muted-foreground">Learn about the LUKAS protocol architecture</p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors flex-shrink-0" />
+            <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors flex-shrink-0" />
           </a>
 
           {/* Contract Interactions */}
@@ -161,18 +161,18 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://lukas-latam.com/documentation/docs/protocol/architecture"
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center justify-between bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-purple-500 hover:bg-slate-800/50 transition-all"
+            className="group flex items-center justify-between bg-card rounded border border-border p-4 hover:border-purple-500 hover:bg-muted transition-all"
           >
             <div className="flex items-center gap-3">
               <div className="w-2 h-2 bg-purple-400 rounded-full" />
               <div>
-                <p className="font-semibold text-white group-hover:text-purple-400 transition-colors">
+                <p className="font-semibold text-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">
                   Contract Interactions
                 </p>
-                <p className="text-xs text-slate-400">Understand how contracts interact with each other</p>
+                <p className="text-xs text-muted-foreground">Understand how contracts interact with each other</p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors flex-shrink-0" />
+            <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors flex-shrink-0" />
           </a>
 
           {/* Deployment Guide */}
@@ -180,18 +180,18 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://lukas-latam.com/documentation/docs/contracts/deployment"
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center justify-between bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-purple-500 hover:bg-slate-800/50 transition-all"
+            className="group flex items-center justify-between bg-card rounded border border-border p-4 hover:border-purple-500 hover:bg-muted transition-all"
           >
             <div className="flex items-center gap-3">
               <div className="w-2 h-2 bg-purple-400 rounded-full" />
               <div>
-                <p className="font-semibold text-white group-hover:text-purple-400 transition-colors">
+                <p className="font-semibold text-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">
                   Deployment Guide
                 </p>
-                <p className="text-xs text-slate-400">Instructions for deploying contracts</p>
+                <p className="text-xs text-muted-foreground">Instructions for deploying contracts</p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors flex-shrink-0" />
+            <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors flex-shrink-0" />
           </a>
 
           {/* API Reference */}
@@ -199,26 +199,26 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://docs.lukas.lat/api/reference"
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center justify-between bg-slate-900/50 rounded border border-slate-700 p-4 hover:border-purple-500 hover:bg-slate-800/50 transition-all"
+            className="group flex items-center justify-between bg-card rounded border border-border p-4 hover:border-purple-500 hover:bg-muted transition-all"
           >
             <div className="flex items-center gap-3">
               <div className="w-2 h-2 bg-purple-400 rounded-full" />
               <div>
-                <p className="font-semibold text-white group-hover:text-purple-400 transition-colors">
+                <p className="font-semibold text-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">
                   API Reference
                 </p>
-                <p className="text-xs text-slate-400">Complete API documentation and examples</p>
+                <p className="text-xs text-muted-foreground">Complete API documentation and examples</p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition-colors flex-shrink-0" />
+            <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors flex-shrink-0" />
           </a>
         </div>
       </div>
 
       {/* Quick Links */}
       <div>
-        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <Github className="w-5 h-5 text-green-400" />
+        <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <Github className="w-5 h-5 text-green-700 dark:text-green-400" />
           Quick Links
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -227,11 +227,11 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://github.com/lukas-protocol/contracts"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 bg-slate-900/50 rounded border border-slate-700 p-3 hover:border-green-500 hover:bg-slate-800/50 transition-all"
+            className="flex items-center gap-2 bg-card rounded border border-border p-3 hover:border-green-500 hover:bg-muted transition-all"
           >
-            <Github className="w-4 h-4 text-green-400" />
-            <span className="text-sm text-white hover:text-green-400 transition-colors">GitHub</span>
-            <ExternalLink className="w-3 h-3 text-slate-400 ml-auto" />
+            <Github className="w-4 h-4 text-green-700 dark:text-green-400" />
+            <span className="text-sm text-foreground hover:text-green-700 dark:hover:text-green-400 transition-colors">GitHub</span>
+            <ExternalLink className="w-3 h-3 text-muted-foreground ml-auto" />
           </a>
 
           {/* Main Documentation */}
@@ -239,11 +239,11 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://docs.lukas.lat"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 bg-slate-900/50 rounded border border-slate-700 p-3 hover:border-blue-500 hover:bg-slate-800/50 transition-all"
+            className="flex items-center gap-2 bg-card rounded border border-border p-3 hover:border-blue-500 hover:bg-muted transition-all"
           >
-            <BookOpen className="w-4 h-4 text-blue-400" />
-            <span className="text-sm text-white hover:text-blue-400 transition-colors">Docs</span>
-            <ExternalLink className="w-3 h-3 text-slate-400 ml-auto" />
+            <BookOpen className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+            <span className="text-sm text-foreground hover:text-blue-700 dark:hover:text-blue-400 transition-colors">Docs</span>
+            <ExternalLink className="w-3 h-3 text-muted-foreground ml-auto" />
           </a>
 
           {/* Discord Community */}
@@ -251,11 +251,11 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://discord.gg/lukas"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 bg-slate-900/50 rounded border border-slate-700 p-3 hover:border-indigo-500 hover:bg-slate-800/50 transition-all"
+            className="flex items-center gap-2 bg-card rounded border border-border p-3 hover:border-indigo-500 hover:bg-muted transition-all"
           >
             <span className="text-sm">💬</span>
-            <span className="text-sm text-white hover:text-indigo-400 transition-colors">Discord</span>
-            <ExternalLink className="w-3 h-3 text-slate-400 ml-auto" />
+            <span className="text-sm text-foreground hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors">Discord</span>
+            <ExternalLink className="w-3 h-3 text-muted-foreground ml-auto" />
           </a>
 
           {/* Support */}
@@ -263,34 +263,34 @@ export default function DocumentationLinksPanel({ contract }: DocumentationLinks
             href="https://support.lukas.lat"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 bg-slate-900/50 rounded border border-slate-700 p-3 hover:border-orange-500 hover:bg-slate-800/50 transition-all"
+            className="flex items-center gap-2 bg-card rounded border border-border p-3 hover:border-orange-500 hover:bg-muted transition-all"
           >
             <span className="text-sm">❓</span>
-            <span className="text-sm text-white hover:text-orange-400 transition-colors">Support</span>
-            <ExternalLink className="w-3 h-3 text-slate-400 ml-auto" />
+            <span className="text-sm text-foreground hover:text-orange-700 dark:hover:text-orange-400 transition-colors">Support</span>
+            <ExternalLink className="w-3 h-3 text-muted-foreground ml-auto" />
           </a>
         </div>
       </div>
 
       {/* Contract Information */}
-      <div className="bg-slate-900/50 rounded border border-slate-700 p-4">
-        <h4 className="font-semibold text-white mb-3">Contract Information</h4>
+      <div className="bg-muted/70 rounded border border-border p-4">
+        <h4 className="font-semibold text-foreground mb-3">Contract Information</h4>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-slate-400">Contract Name:</span>
-            <span className="text-white font-mono">{contract.name}</span>
+            <span className="text-muted-foreground">Contract Name:</span>
+            <span className="text-foreground font-mono">{contract.name}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400">Category:</span>
-            <span className="text-white">{contract.category}</span>
+            <span className="text-muted-foreground">Category:</span>
+            <span className="text-foreground">{contract.category}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400">Network:</span>
-            <span className="text-white capitalize">{contract.deployment.network}</span>
+            <span className="text-muted-foreground">Network:</span>
+            <span className="text-foreground capitalize">{contract.deployment.network}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400">Version:</span>
-            <span className="text-white">{contract.state.version}</span>
+            <span className="text-muted-foreground">Version:</span>
+            <span className="text-foreground">{contract.state.version}</span>
           </div>
         </div>
       </div>

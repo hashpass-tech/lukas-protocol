@@ -1,3 +1,14 @@
+## [0.2.49](https://github.com/hashpass-tech/lukas-protocol/compare/v0.2.48...v0.2.49) (2026-12-17)
+
+
+### Features
+
+* improve contract dashboard readability and token grouping ([3480242](https://github.com/hashpass-tech/lukas-protocol/commit/3480242cad7a8d19cefc8cc9a5e175b419356925))
+
+
+
+
+
 ## [0.2.48](https://github.com/hashpass-tech/lukas-protocol/compare/v0.2.46...v0.2.48) (2026-12-17)
 
 ### Bug Fixes

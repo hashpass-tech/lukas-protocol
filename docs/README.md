@@ -95,11 +95,11 @@ This is a **Turborepo** monorepo containing:
 
 ---
 
-## 📋 Latest Changes (v0.2.48)
+## 📋 Latest Changes (v0.2.49)
 
 ### Features
 
-* add testnet rebalancing and locale documentation ([4f43d81](https://github.com/hashpass-tech/lukas-protocol/commit/4f43d8133686a04c45b23ed30c071a33b9aebd4b))
+* improve contract dashboard readability and token grouping ([3480242](https://github.com/hashpass-tech/lukas-protocol/commit/3480242cad7a8d19cefc8cc9a5e175b419356925))
 
 For full version history, see [CHANGELOG.md](./CHANGELOG.md) and [GitHub releases](https://github.com/hashpass-tech/lukas-protocol/releases)
 

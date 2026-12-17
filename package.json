@@ -1,6 +1,6 @@
 {
   "name": "lukas-latam-monorepo",
-  "version": "0.2.48",
+  "version": "0.2.49",
   "private": true,
   "workspaces": [
     "apps/web",
