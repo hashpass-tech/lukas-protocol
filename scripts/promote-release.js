@@ -101,6 +101,30 @@ function surfacesFor(files) {
   return Array.from(surfaces);
 }
 
+function latestReleaseTag() {
+  const tags = capture('git', ['tag', '--merged', 'origin/main', '--sort=-version:refname']).stdout
+    .split('\n')
+    .filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
+  return tags[0] || null;
+}
+
+function changedFilesSince(reference) {
+  const range = reference + '...HEAD';
+  return capture('git', ['diff', '--name-status', range]).stdout
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [status, ...paths] = line.split('\t');
+      return { status, path: paths[paths.length - 1] || '' };
+    });
+}
+
+function compareUrl(reference, branch) {
+  const repository = JSON.parse(capture('gh', ['repo', 'view', '--json', 'url']).stdout).url;
+  const compareBase = reference === 'origin/main' ? 'main' : reference;
+  return repository.replace(/\/$/, '') + '/compare/' + encodeURIComponent(compareBase) + '...' + encodeURIComponent(branch);
+}
+
 function releaseNotes(version) {
   const changelog = fs.readFileSync(path.join(root, 'docs/CHANGELOG.md'), 'utf8');
   const escaped = version.replaceAll('.', '\\.');
@@ -113,24 +137,41 @@ function releaseNotes(version) {
   return lines.slice(start + 1, end).join('\n').trim() || 'No categorized changes were generated.';
 }
 
-function buildPullRequestBody(version, files, commits) {
+function buildPullRequestBody(version, previousTag, compare, changes, commits) {
+  const files = changes.map((change) => change.path);
   const surfaces = surfacesFor(files);
   const commitList = commits.length
-    ? commits.slice(0, 15).map((subject) => '- ' + subject).join('\n')
+    ? commits.slice(0, 30).map((subject) => '- ' + subject).join('\n') + (commits.length > 30 ? '\n- …and ' + (commits.length - 30) + ' more commits.' : '')
     : '- Release metadata and changelog updates';
   const surfaceList = surfaces.length ? surfaces.map((surface) => '- ' + surface).join('\n') : '- Release metadata';
+  const fileList = changes.length
+    ? changes.map((change) => '- `' + change.status + '` · `' + change.path + '`').join('\n')
+    : '- Release metadata only';
+  const comparison = previousTag
+    ? 'Changes since **' + previousTag + '**: [compare ' + previousTag + ' with this release candidate](' + compare + ').'
+    : 'No earlier version tag is reachable from `main`; compare against the current `main` baseline: [' + compare + '](' + compare + ').';
   return [
-    '## Release promotion',
+    '## Release promotion: v' + version,
     '',
     'Prepare the reviewed web and documentation release **v' + version + '**.',
     '',
-    '## Included changes',
+    '## Previous-version comparison',
+    '',
+    previousTag ? '- Previous release: **' + previousTag + '**' : '- Previous release: no version tag found',
+    '- Candidate release: **v' + version + '**',
+    '- ' + comparison,
+    '',
+    '## Changes included',
     '',
     commitList,
     '',
     '## Affected surfaces',
     '',
     surfaceList,
+    '',
+    '## Changed files since previous release',
+    '',
+    fileList,
     '',
     '## Release notes',
     '',
@@ -151,12 +192,14 @@ function buildPullRequestBody(version, files, commits) {
   ].join('\n');
 }
 
-function publishPullRequest(version) {
+function publishPullRequest(version, previousTag) {
   const branch = capture('git', ['branch', '--show-current']).stdout;
-  const files = capture('git', ['diff', '--name-only', 'origin/main...HEAD']).stdout.split('\n').filter(Boolean);
-  const commits = capture('git', ['log', '--format=%s', 'origin/main..HEAD']).stdout.split('\n').filter(Boolean);
-  const title = 'chore(release): v' + version;
-  const body = buildPullRequestBody(version, files, commits);
+  const baseline = previousTag || 'origin/main';
+  const changes = changedFilesSince(baseline);
+  const commits = capture('git', ['log', '--format=%s', '--no-merges', baseline + '..HEAD']).stdout.split('\n').filter(Boolean);
+  const title = 'Release v' + version;
+  const compare = compareUrl(baseline, branch);
+  const body = buildPullRequestBody(version, previousTag, compare, changes, commits);
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lukas-release-pr-'));
   const bodyPath = path.join(tempDir, 'body.md');
 
@@ -201,6 +244,7 @@ try {
   ensureAuthenticatedGh();
 
   run('git', ['fetch', '--quiet', 'origin', 'main']);
+  run('git', ['fetch', '--quiet', '--tags', 'origin']);
   const ancestry = spawnSync('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { cwd: root });
   if (ancestry.status !== 0 && ancestry.error) throw ancestry.error;
   if (ancestry.status !== 0) {
@@ -235,7 +279,8 @@ try {
   }
 
   run('git', ['push', '--set-upstream', 'origin', branch]);
-  publishPullRequest(targetVersion);
+  const previousTag = latestReleaseTag();
+  publishPullRequest(targetVersion, previousTag);
 } catch (error) {
   console.error('Release promotion failed: ' + error.message);
   process.exitCode = 1;
