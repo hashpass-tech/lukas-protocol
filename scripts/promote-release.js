@@ -120,10 +120,23 @@ function changedFilesSince(reference) {
     });
 }
 
-function compareUrl(reference, branch) {
-  const repository = JSON.parse(capture('gh', ['repo', 'view', '--json', 'url']).stdout).url;
+function githubRepository() {
+  const remote = capture('git', ['remote', 'get-url', 'origin']).stdout;
+  const normalized = remote
+    .replace(/^git@github\.com:/, 'https://github.com/')
+    .replace(/^ssh:\/\/git@github\.com\//, 'https://github.com/');
+  const parsed = new URL(normalized);
+  const parts = parsed.pathname.split('/').filter(Boolean);
+  if (parsed.hostname !== 'github.com' || parts.length < 2) {
+    throw new Error('The origin remote must point to a GitHub owner/repository URL.');
+  }
+  const slug = parts.slice(0, 2).join('/').replace(/\.git$/, '');
+  return { slug, url: 'https://github.com/' + slug };
+}
+
+function compareUrl(reference, branch, repositoryUrl) {
   const compareBase = reference === 'origin/main' ? 'main' : reference;
-  return repository.replace(/\/$/, '') + '/compare/' + encodeURIComponent(compareBase) + '...' + encodeURIComponent(branch);
+  return repositoryUrl.replace(/\/$/, '') + '/compare/' + encodeURIComponent(compareBase) + '...' + encodeURIComponent(branch);
 }
 
 function releaseNotes(version) {
@@ -199,19 +212,22 @@ function publishPullRequest(version, previousTag) {
   const changes = changedFilesSince(baseline);
   const commits = capture('git', ['log', '--format=%s', '--no-merges', baseline + '..HEAD']).stdout.split('\n').filter(Boolean);
   const title = 'Release v' + version;
-  const compare = compareUrl(baseline, branch);
+  const repository = githubRepository();
+  const compare = compareUrl(baseline, branch, repository.url);
   const body = buildPullRequestBody(version, previousTag, compare, changes, commits);
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lukas-release-pr-'));
   const bodyPath = path.join(tempDir, 'body.md');
+  const pullRequestPath = path.join(tempDir, 'pull-request.json');
 
   try {
     fs.writeFileSync(bodyPath, body, 'utf8');
+    fs.writeFileSync(pullRequestPath, JSON.stringify({ title, body }), 'utf8');
     const existing = capture('gh', ['pr', 'view', '--json', 'number,url,state,baseRefName'], true);
     if (existing.status === 0) {
       const pullRequest = JSON.parse(existing.stdout);
       if (pullRequest.state !== 'OPEN') throw new Error('The current branch already has a non-open pull request; open a new release branch.');
       if (pullRequest.baseRefName !== 'main') throw new Error('The current branch pull request must target main before it can be used for a release.');
-      run('gh', ['pr', 'edit', String(pullRequest.number), '--title', title, '--body-file', bodyPath]);
+      run('gh', ['api', 'repos/' + repository.slug + '/pulls/' + pullRequest.number, '--method', 'PATCH', '--input', pullRequestPath]);
     } else {
       run('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body-file', bodyPath]);
     }
