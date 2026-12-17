@@ -175,7 +175,7 @@ contract LukasHookSimplified {
     }
 
     /**
-     * @notice Get current peg status
+     * @notice Legacy ABI name for deviation from the LPI reference; this does not imply a price peg.
      */
     function getPegStatus() 
         external 

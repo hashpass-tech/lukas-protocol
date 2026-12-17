@@ -2,11 +2,15 @@
 sidebar_position: 2
 ---
 
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
 # Tokenomics
 
-LUKAS is an experimental token designed to reference the LatAm Peso Index (LPI). The bundled whitepaper is a v0.1.0 public research draft. The current contracts are a testnet prototype; they do not guarantee a market peg, redemption, or collateral value.
+LUKAS is a regional digital-currency vision with a token currently tested on testnets and designed to reference the project-defined LatAm Peso Index (LPI). The current paper is <a href={useBaseUrl('/docs/whitepaper-lukas-v0.2.0.pdf')}>v0.2.0, a public technical research draft</a>. It reflects source and deployment records as of 2026-12-17; those records are not a live-chain attestation. The current contracts are a prototype and do not guarantee a market price, redemption, or collateral value.
 
-## Whitepaper basket
+## Prototype basket in source
+
+These weights are the current contract defaults and test configuration. They are project-selected; the repository does not establish an official regional index methodology or independent rationale for them.
 
 | Currency | Weight | Basis points |
 | --- | ---: | ---: |
@@ -22,7 +26,7 @@ The index is the weighted sum of the configured USD-per-currency readings:
 LPI_USD = Σ(currency_USD × currency_weight)
 ```
 
-Feeds return USD prices at 1e8 precision. `LatAmBasketIndex` converts the result to 1e18 precision for the LUKAS/USDC comparison. In the source contract, weights can be set only while preparing a new index and must total 10,000 basis points when finalized. Finalized weights cannot be changed. The defaults above match the whitepaper.
+Feeds return USD prices at 1e8 precision. `LatAmBasketIndex` converts the result to 1e18 precision for the LUKAS/USDC comparison. In the source contract, weights can be set only while preparing a new index and must total 10,000 basis points when finalized. Finalized weights cannot be changed. These defaults match the paper's proposed composition; they remain project-selected and lack an independently validated methodology.
 
 ## Supply and rebalance flow
 
@@ -43,7 +47,13 @@ The current Sepolia setup records five project-owned AMMs using Sera test tokens
 
 ## Basket updates
 
-The finalized canonical basket cannot be reweighted. A proposed composition can be deployed as a new basket version, set before its finalization, and then reviewed for use. The governance owner must update the hook and vault to that new index. This changes the reference value while retaining the hook address and pool; it does not change the whitepaper's published 40/30/15/10/5 composition.
+Finalization locks the basket weights, but the current `setFeed` function remains owner-controlled after finalization. The owner can therefore change the data sources without changing the basket address. A production index version needs to define how source changes are governed and disclosed.
+
+A proposed composition can be deployed as a new basket version, set before its finalization, and then reviewed for use. Updating the hook and vault to point to that index is one market integration path; the LPI release itself does not require a Uniswap v4 hook.
+
+## Market architecture decision
+
+The current v4 hook observes swaps and emits signals; a separate authorized keeper calls the executor. The hook does not automatically rebalance a pool. The provisional recommendation is to treat it as optional and compare it with a hookless market/oracle/keeper path before selecting a production architecture. See the [manuscript architecture review](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md).
 
 ## Current limits
 

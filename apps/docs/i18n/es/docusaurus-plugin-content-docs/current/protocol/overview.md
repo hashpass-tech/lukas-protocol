@@ -24,8 +24,8 @@ Estos pesos son parámetros seleccionados por el proyecto. El LPI no es un índi
 
 1. Los feeds de precios configurados proporcionan precios en USD para las monedas de la canasta.
 2. `LatAmBasketIndex` calcula el valor de referencia ponderado.
-3. Los usuarios intercambian LUKAS por USDC en un pool de Uniswap v4; el precio de mercado puede alejarse de la referencia.
-4. `LukasHook` observa los ticks del pool y emite una señal de desviación. No opera ni cambia el suministro dentro del swap de un usuario.
+3. Si se selecciona un mercado, los usuarios pueden intercambiar LUKAS por USDC en un pool; el precio puede alejarse de la referencia.
+4. El `LukasHook` candidato del repositorio observa un pool v4 y emite una señal de desviación. No opera ni cambia el suministro durante el swap. Publicar el LPI no requiere este hook y la arquitectura de mercado de producción sigue siendo provisional.
 5. Un keeper autorizado por separado puede llamar a `LukasRebalanceExecutor`, pausado de forma predeterminada. Por encima de la referencia, solicita a la bóveda que acuñe una cantidad limitada de LUKAS y los vende en el pool. Por debajo de la referencia, solicita una cantidad limitada de USDC, compra LUKAS y devuelve los tokens a la bóveda para que los queme.
 
 El executor comprueba la vigencia de los feeds, el historial TWAP, los límites de desviación, los topes de las operaciones, el periodo de espera y la salida mínima. Cada ruta de reequilibrio es atómica. Esta es una configuración base del código fuente local; el nuevo hook, el executor y el pool LUKAS/USDC no se han desplegado en Sepolia.

@@ -12,7 +12,7 @@ export function TranslationDemo() {
       </h2>
       
       <p className="mb-4">
-        <Trans i18nKey="welcome.description" fallback="The first regional Latin American basket-stable meme coin" />
+        <Trans i18nKey="welcome.description" fallback="A regional digital-currency vision with a project-defined LPI reference; the current token is on testnet." />
       </p>
       
       <div className="text-sm text-white/70">

@@ -1,0 +1,146 @@
+{
+  "manuscriptVersion": "0.2.0",
+  "asOf": "2026-12-17",
+  "rootSoftwareVersion": "0.2.49",
+  "contractsPackageVersion": "0.2.18",
+  "tokenSourceVersion": "2.0.0",
+  "weights": {
+    "BRL": 4000,
+    "MXN": 3000,
+    "COP": 1500,
+    "CLP": 1000,
+    "ARS": 500
+  },
+  "hookPermissions": [
+    "beforeInitialize",
+    "afterSwap"
+  ],
+  "hookPermissionBitmap": "0x2040",
+  "minTwap": "30 minutes",
+  "maxTwap": "7 days",
+  "feedCanChangeAfterFinalize": true,
+  "basket": {
+    "address": "0x1dafD4acd3955c9919a6Ef37a9bc64B6d93dAad0",
+    "status": "awaiting-finalization",
+    "verified": false,
+    "finalized": false
+  },
+  "testToken": {
+    "address": null,
+    "status": "not-deployed"
+  },
+  "testVault": {
+    "address": null,
+    "status": "not-deployed"
+  },
+  "testHook": {
+    "address": null,
+    "status": "not-deployed"
+  },
+  "testExecutor": {
+    "address": null,
+    "status": "not-deployed"
+  },
+  "legacy": {
+    "token": {
+      "address": "0x63524b53983960231b7b86CDEdDf050Ceb9263Cb",
+      "deployedAt": "2025-12-19T20:39:00.000Z",
+      "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "version": "1.0.0",
+      "verified": false,
+      "status": "stable",
+      "note": "Deployed to Sepolia testnet"
+    },
+    "basket": {
+      "address": "0x46D240633d70AB16654e0053D05B24Dfb3284A71",
+      "deployedAt": "2025-12-19T20:39:00.000Z",
+      "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "version": "1.1.0",
+      "verified": false,
+      "status": "stable",
+      "note": "With mock price feeds for testing"
+    },
+    "vault": {
+      "address": "0x64540D50CD37BC94C2ED77766Cc86C4D6C3ec9cE",
+      "deployedAt": "2025-12-19T20:39:00.000Z",
+      "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "version": "1.0.0",
+      "verified": false,
+      "status": "stable"
+    },
+    "hook": {
+      "address": "0xB6EAA80E5446895a6d7136e90c97821550e51805",
+      "deployedAt": "2025-12-19T20:39:00.000Z",
+      "deployer": "0x4F36DC378d1C78181B3F544a81E8951fb4838ad9",
+      "version": "1.0.0-simplified",
+      "verified": false,
+      "status": "stable",
+      "note": "Simplified version for testing"
+    }
+  },
+  "quoteToken": "0x965d4b4546716e416e950bc30467d128455d2d0e",
+  "pools": [
+    {
+      "currency": "ARS",
+      "token": "ARST",
+      "tokenAddress": "0x8e461d96b83e54fe02cf76b792664e3b799e36da",
+      "address": "0xDbb16b66eeFAEB06e061232fb0F47A125ccbCa07",
+      "priceUsd": 0.001,
+      "weightBps": 500
+    },
+    {
+      "currency": "BRL",
+      "token": "BRZ",
+      "tokenAddress": "0x3ce0ff0c1d7f38de7b7a2a63a1e0d750ff42478b",
+      "address": "0x27226824A9C315E0e35080D939033ABF952B595A",
+      "priceUsd": 0.2,
+      "weightBps": 4000
+    },
+    {
+      "currency": "COP",
+      "token": "COPM",
+      "tokenAddress": "0x8711ca3e7dbb1e67445cb7e7c4ddc474476a8be0",
+      "address": "0xD42dF04Dd62cF25f2f08b927720557175fBC8Aec",
+      "priceUsd": 0.00025,
+      "weightBps": 1500
+    },
+    {
+      "currency": "CLP",
+      "token": "CHLT",
+      "tokenAddress": "0xb7f36ae290dd1e24add6ee916115179818a5c062",
+      "address": "0xFFD5fE37d36b9D01425aE4E29eB04623ed75b7cb",
+      "priceUsd": 0.0011,
+      "weightBps": 1000
+    },
+    {
+      "currency": "MXN",
+      "token": "MXNB",
+      "tokenAddress": "0x19ef1b6a3b58d162f8fa1f13bf7cf6ac68208335",
+      "address": "0x0440520bbC4C5cAf3B98505E7a3393b0EaC333CE",
+      "priceUsd": 0.058,
+      "weightBps": 3000
+    }
+  ],
+  "poolRecordStatus": "awaiting-finalization",
+  "poolRecordUpdatedAt": "2026-12-17T03:31:24.000Z",
+  "localTests": {
+    "fullLocalFoundrySuite": {
+      "command": "forge test --offline --summary",
+      "result": "289 passed, 0 failed, 0 skipped",
+      "runDate": "2026-12-17",
+      "scope": "All local Foundry suites in packages/contracts, including Fhenix suites; no live chain and no security audit."
+    },
+    "localFullCycleTests": {
+      "command": "forge test --offline --match-path test/LukasFullCycleE2E.t.sol -vv",
+      "result": "3 passed, 0 failed",
+      "runDate": "2026-12-17",
+      "scope": "Local Foundry test contracts and synthetic feeds; not Sepolia evidence."
+    },
+    "localHookUpgradeTests": {
+      "command": "forge test --offline --match-path test/LukasHookUpgradeable.t.sol -vv",
+      "result": "6 passed, 0 failed",
+      "runDate": "2026-12-17",
+      "scope": "Local Foundry test contracts; not an audit or live deployment verification."
+    }
+  }
+}

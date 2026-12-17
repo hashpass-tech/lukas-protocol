@@ -1,4 +1,4 @@
-# 🇱🇦 **$LUKAS – A Latin American Currency-Basket Meme Coin**
+# 🇱🇦 **LUKAS (LKS) – Regional Digital Currency Vision**
 
 [![Deploy to GitHub Pages](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/deploy.yml/badge.svg)](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/deploy.yml)
 [![Publish Lukas SDK](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/publish-sdk.yml/badge.svg)](https://github.com/hashpass-tech/lukas-protocol/actions/workflows/publish-sdk.yml)
@@ -6,13 +6,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../LICENSE)
 [![npm](https://img.shields.io/npm/v/@lukas-protocol/sdk)](https://www.npmjs.com/package/@lukas-protocol/sdk)
 
-### **Open-Source Monorepo: Basket Reference Oracle • Uniswap v4 Hook • Adapters • Stabilizer Vault**
+### **Open-Source LPI and LUKAS: Basket Index • Optional Market Adapters • Testnet Contracts**
 
 ---
 
 ## 🌎 Overview
 
-The project describes **$LUKAS** as a community meme coin and defines a reference basket of five Latin American currencies: Brazilian real (BRL), Mexican peso (MXN), Colombian peso (COP), Chilean peso (CLP), and Argentine peso (ARS). The currency codes follow ISO 4217 [2].
+The project describes **LUKAS (LKS)** as a regional digital-currency vision with a token currently on testnet and a project-defined reference calculation over five Latin American currency prices: Brazilian real (BRL), Mexican peso (MXN), Colombian peso (COP), Chilean peso (CLP), and Argentine peso (ARS). The currency codes follow ISO 4217 [2].
 
 The protocol sets these basket weights:
 
@@ -26,14 +26,16 @@ The protocol sets these basket weights:
 
 The project calls its weighted basket calculation the **LatAm Peso Index (LPI)**. The LPI is a project-defined reference measure; this repository makes no claim that it is an official, independently administered regional index or the world's first product of its kind. The 40/30/15/10/5 weights are protocol parameters chosen by the project, not trade-derived weights. By comparison, BIS effective exchange-rate indices use trade-derived weights and defined reference periods [3, 4].
 
-The oracle contract computes a weighted USD value from configured currency-price feeds. It does not publish a normalized historical index series or base date. **1 LUKAS is designed to reference one LPI unit**; that target alone does not guarantee market parity, redemption, or a stable token price.
+The versioned [LPI/LUKAS manuscript v0.2.0](../packages/manuscript/releases/v0.2.0/whitepaper-lukas-v0.2.0.pdf) and [architecture review](../packages/manuscript/docs/ARCHITECTURE_REVIEW.md) are the current research and design record. They distinguish source implementation, local tests, deployment registry entries, and live-chain verification.
 
-The deployment registry records the LPI contract as not deployed on Polygon Mainnet and lists deployments on Polygon Amoy and Sepolia testnets; the Sepolia entry identifies mock price feeds. See the [contract deployment registry](../packages/contracts/deployments.json) for the recorded status.
+The oracle contract computes a weighted USD value from configured currency-price feeds. It does not publish a normalized historical index series or base date. The source expresses a proposed reference of one LKS per LPI unit, but the repository does not show live-verified market-price stabilization, peso reserves, or a user redemption right. Public materials can present LUKAS as a regional digital-currency vision with a token currently on testnet; they must not promise stable value, market-price parity, or redemption.
+
+The deployment registry records older token, index, vault, and simplified-hook entries on Sepolia, plus a newer test basket and five synthetic peso AMMs awaiting basket finalization. The current UUPS hook, executor, and LUKAS/USDC pool are not recorded as deployed. These registry entries are not fresh live-chain verification. See the [contract deployment registry](../packages/contracts/deployments.json) for the recorded status.
 
 This repository contains prototype contracts and adapters intended to calculate that reference and support stabilization strategies. Production behavior depends on deployed contracts, configured feeds, liquidity, and operating controls. The current codebase includes:
 
-* **Uniswap v4 hook contracts** (Polygon integration target)
-* **TWAP price adapters** for LatAm stablecoin pools
+* **Optional Uniswap v4 hook prototype**; LPI publication and calculation do not require a hook, and the production market architecture remains under review
+* **TWAP price adapters** for project-controlled synthetic test-token markets; their prices are not independent FX rates
 * **Cross-chain FX feed adapters** for MXN and ARS
 * **CLP oracle adapter**
 * **Stabilizer vault logic** for mint/burn and liquidity management
@@ -137,13 +139,13 @@ The contract sets BRL 40%, MXN 30%, COP 15%, CLP 10%, and ARS 5%. Its `getIndexU
 
 Custom v4 hook intended for a **LUKAS/USDC pool**:
 - Reads pool mid-price and fair value from LatAmBasketIndex
-- Emits peg deviation events
-- Triggers StabilizerVault actions (mint/burn/LP management)
+- Emits price-deviation events relative to the project-defined LPI reference
+- Signals a possible response; an authorized operator must call the separate executor
 
 ### 3️⃣ StabilizerVault
 
 Controlled module for monetary actions:
-- Mint/burn LUKAS based on peg deviation
+- Prototype mint/burn responses to deviation from the LPI reference
 - Hold USDC/BTC/ETH collateral
 - Manage liquidity positions
 

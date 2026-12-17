@@ -36,9 +36,9 @@ Os dois fluxos são uma única transação atômica. Uma falha na troca, na veri
 
 ## Composição e atualizações da cesta
 
-A composição canônica do whitepaper é BRL 40%, MXN 30%, COP 15%, CLP 10% e ARS 5%. Esses são os pesos padrão do `LatAmBasketIndex`. Uma nova cesta pode definir uma composição diferente antes da finalização; a finalização exige que os cinco pesos totalizem 10.000 pontos-base e, então, os bloqueia. A cesta canônica da Sepolia permanece não finalizada.
+Os valores padrão atuais do código-fonte são BRL 40%, MXN 30%, COP 15%, CLP 10% e ARS 5%; o manuscrito os trata como pesos de protótipo escolhidos pelo projeto, não como uma metodologia regional validada. Uma nova cesta pode definir uma composição diferente antes da finalização; a finalização exige que os cinco pesos totalizem 10.000 pontos-base e, então, os bloqueia. A cesta de teste atual da Sepolia permanece não finalizada. O proprietário ainda pode trocar os feeds após a finalização.
 
-Para adotar uma nova composição, implante e finalize um índice de cesta separado e peça ao proprietário autorizado de governança que aponte o hook e o vault para ele. O executor lê o índice por meio do hook, portanto sua referência muda junto com a do hook. O mesmo pool e endereço de permissões podem ser mantidos. Isso altera a referência econômica e exige análise de governança; não faz parte dos pesos publicados no whitepaper.
+Para adotar uma nova composição, implante e finalize um índice de cesta separado e peça ao proprietário autorizado que aponte o hook e o vault para ele. O executor lê o índice por meio do hook, portanto sua referência muda junto com a do hook. O mesmo pool e endereço de permissões podem ser mantidos. Isso altera a referência econômica e exige análise de governança. Publicar ou calcular o LPI não exige um hook v4; a [revisão atual da arquitetura](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md) o considera opcional.
 
 O token LUKAS não é atualizável. A versão `2.0.0` do código-fonte restringe o emissor a queimar o próprio saldo; se o token atualmente implantado for diferente, ele não pode receber esse código no local e precisará de uma migração documentada.
 

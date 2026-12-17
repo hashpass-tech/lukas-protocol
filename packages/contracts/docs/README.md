@@ -8,8 +8,8 @@ LUKAS is an Ethereum-compatible protocol that references a weighted LatAm curren
 - `LatAmBasketIndex`: weighted basket price derived from configured feeds and freshness checks. Default weights match the whitepaper; a proposed new index can set its weights before finalization, after which they are locked.
 - `SyntheticPesoAMM`: controlled test AMM used to produce reproducible peso reference prices from public Sepolia faucet tokens.
 - `LukasHook`: UUPS implementation used behind a permission-valid ERC-1967 proxy. It validates the LUKAS/USDC pair, records ticks, and reports deviation/rebalance signals.
-- `LukasRebalanceExecutor`: separate operator-gated contract that checks basket freshness and hook TWAP, then runs an atomic capped swap. Over-peg sells use vault-minted LUKAS; under-peg buys use bounded vault USDC and burn the LUKAS output.
-- `StabilizerVault`: mint/burn and collateral component. Its v4 liquidity methods remain incomplete.
+- `LukasRebalanceExecutor`: separate operator-gated contract that checks basket freshness and hook TWAP, then runs an atomic capped swap. Trades respond to price deviation from the LPI reference; they do not guarantee market-price parity or redemption.
+- `StabilizerVault`: testnet mint/burn response component for deviations from the LPI reference. Its v4 liquidity methods remain incomplete; it does not guarantee market-price parity or redemption.
 
 ## Current status
 

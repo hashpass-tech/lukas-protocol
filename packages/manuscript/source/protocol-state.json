@@ -1,0 +1,44 @@
+{
+  "version": "0.2.0",
+  "asOf": "2026-12-17",
+  "documentStatus": "Public technical research draft; architecture decision remains provisional.",
+  "architectureReview": {
+    "lpiReleaseRequiresUniswapV4Hook": false,
+    "decision": "Treat the Uniswap v4 hook as an optional market adapter. Do not make it a prerequisite for publishing the index or for an LPI release.",
+    "currentDesignAssessment": "The hook observes and signals; a separate authorized executor performs trades. The current repository does not show that hook callbacks are necessary to calculate the index or to operate a keeper-based market path.",
+    "nextDecisionGate": "Compare a hookless market and independent oracle/keeper path with the hooked v4 path against explicit requirements for manipulation resistance, latency, gas, operational trust, and upgrade control before selecting a production market architecture."
+  },
+  "evidence": {
+    "fullLocalFoundrySuite": {
+      "command": "forge test --offline --summary",
+      "result": "289 passed, 0 failed, 0 skipped",
+      "runDate": "2026-12-17",
+      "scope": "All local Foundry suites in packages/contracts, including Fhenix suites; no live chain and no security audit."
+    },
+    "localFullCycleTests": {
+      "command": "forge test --offline --match-path test/LukasFullCycleE2E.t.sol -vv",
+      "result": "3 passed, 0 failed",
+      "runDate": "2026-12-17",
+      "scope": "Local Foundry test contracts and synthetic feeds; not Sepolia evidence."
+    },
+    "localHookUpgradeTests": {
+      "command": "forge test --offline --match-path test/LukasHookUpgradeable.t.sol -vv",
+      "result": "6 passed, 0 failed",
+      "runDate": "2026-12-17",
+      "scope": "Local Foundry test contracts; not an audit or live deployment verification."
+    }
+  },
+  "evidenceLabels": [
+    "Source implements",
+    "Local tests passed",
+    "Deployment registry records",
+    "Live chain verified"
+  ],
+  "nonClaims": [
+    "No claim that the LPI is an official, independently calibrated, or investable currency index.",
+    "No claim that LUKAS market price is pegged to LPI or that holders can redeem for basket currencies.",
+    "No claim that the testnet token reserve ratios are live FX prices or backed by the named fiat currencies.",
+    "No claim that source code tests prove deployed bytecode, economic convergence, security, or decentralization.",
+    "No legal claim that the repository establishes ownership of trademarks, patents, or other non-code assets."
+  ]
+}

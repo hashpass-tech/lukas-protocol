@@ -20,7 +20,9 @@ Consulte o [status de implantação dos contratos](../contracts/deployment), os 
 
 ## Como a configuração-base atual se integra
 
-Os AMMs de pesos da Sepolia fornecem entradas sintéticas controladas para o índice da cesta. Um futuro pool LUKAS/USDC do v4 forneceria o preço de mercado observado pelo hook. O hook apenas registra observações e informa desvios; ele não aciona negociações durante uma troca de usuário. Um keeper separado chamaria o executor, que verifica a atualidade dos feeds, o TWAP, os limites de negociação, o intervalo de espera e a saída mínima antes de usar o vault e o PoolManager.
+Os AMMs de pesos da Sepolia fornecem entradas sintéticas controladas para o índice da cesta. Um possível pool LUKAS/USDC do v4 forneceria o preço de mercado observado pelo hook. O hook apenas registra observações e informa desvios; ele não aciona negociações durante uma troca de usuário. Um keeper separado chamaria o executor, que verifica a atualidade dos feeds, o TWAP, os limites de negociação, o intervalo de espera e a saída mínima antes de usar o vault e o PoolManager.
+
+O cálculo e a publicação do LPI não exigem Uniswap v4 nem um hook. A integração v4 é um adaptador de mercado opcional em análise, não um requisito de produção selecionado. O código atual bloqueia os pesos na finalização, mas ainda permite que o proprietário altere os feeds depois. Consulte a [revisão de arquitetura](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md).
 
 Atualmente, o novo hook e o executor têm apenas cobertura de testes local com Foundry. Testes locais não comprovam o comportamento de uma implantação nem preços cambiais independentes. A cesta permanece não finalizada, e o novo pool, o hook e o executor continuam sendo etapas pendentes de implantação.
 

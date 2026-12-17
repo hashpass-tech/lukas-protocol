@@ -10,16 +10,16 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 
 /**
  * @title StabilizerVault
- * @notice Controlled module for LUKAS peg stabilization
- * @dev Executes monetary actions to maintain the LUKAS peg to the LatAm Peso Index
+ * @notice Prototype module for LUKAS price-deviation responses against the LPI reference
+ * @dev Proposed mint and buyback actions do not guarantee market-price parity or redemption.
  * 
  * Responsibilities:
- * - Mint LUKAS when over-peg (price too high)
- * - Buyback & burn LUKAS when under-peg (price too low)
- * - Manage USDC/ETH collateral
+ * - Mint LUKAS for a proposed response when pool price is above the LPI reference
+ * - Buy back and burn LUKAS for a proposed response when pool price is below the LPI reference
+ * - Manage a configured USDC balance for proposed buyback actions
  * - Add/remove liquidity from LUKAS/USDC pool
  * 
- * Eventually evolves into a DAO-governed module.
+ * Governance and production operating controls are not established by this contract.
  */
 contract StabilizerVault is IStabilizerVault, Owned {
     using SafeERC20 for IERC20;
@@ -149,7 +149,7 @@ contract StabilizerVault is IStabilizerVault, Owned {
 
     /**
      * @inheritdoc IStabilizerVault
-     * @dev Mints LUKAS to weaken price when over-peg
+     * @dev Legacy function name; mints LUKAS for an operator-authorized response above the LPI reference.
      */
     function stabilizeMint(uint256 amount, address recipient) 
         external 
@@ -172,7 +172,7 @@ contract StabilizerVault is IStabilizerVault, Owned {
 
     /**
      * @inheritdoc IStabilizerVault
-     * @dev Buys back and burns LUKAS to strengthen price when under-peg
+     * @dev Legacy function name; buys back and burns LUKAS for an operator-authorized response below the LPI reference.
      */
     function stabilizeBuyback(uint256 amount) 
         external 
@@ -293,10 +293,10 @@ contract StabilizerVault is IStabilizerVault, Owned {
     }
 
     /**
-     * @notice Calculate the current peg deviation
+     * @notice Calculate pool-price deviation from the configured LPI reference
      * @param poolPrice Current pool price (1e18)
-     * @return deviation Deviation in basis points (positive = over-peg, negative = under-peg)
-     * @return isOverPeg True if LUKAS is trading above fair value
+     * @return deviation Deviation in basis points (positive = above reference, negative = below reference)
+     * @return isOverPeg Legacy field name; true when pool price is above the configured reference
      */
     function calculateDeviation(uint256 poolPrice) 
         external 

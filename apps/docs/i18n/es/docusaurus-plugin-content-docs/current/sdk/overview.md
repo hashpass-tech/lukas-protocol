@@ -33,7 +33,7 @@ Detección, cambio y supervisión automáticos de redes. Recibe notificaciones c
 Interfaz completa para las operaciones con el token LUKAS, incluidas transferencias, aprobaciones, consultas de saldo y administración de asignaciones.
 
 ### 📊 Integración con el oráculo
-Accede a datos de precios en tiempo real, al estado de la paridad y a la composición de la cesta desde el oráculo LatAm Basket Index.
+Consulta el valor de referencia del LPI, la marca de tiempo de la fuente y las ponderaciones definidas por el proyecto. Algunos contratos conservan nombres heredados de “paridad”; indican desviaciones de precio y no implican un precio de mercado garantizado.
 
 ### 🏦 Operaciones con la bóveda
 Interactúa con Stabilizer Vault para realizar operaciones de estabilización autorizadas y administrar garantías.

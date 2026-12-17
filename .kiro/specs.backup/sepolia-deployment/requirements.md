@@ -6,9 +6,9 @@ This document specifies the requirements for deploying the Lukas Protocol contra
 
 ## Glossary
 
-- **Lukas Protocol**: A basket-stable token system pegged to the LatAm Peso Index (LPI)
-- **LukasToken**: The ERC20 token ($LUKAS) representing the basket-stable currency
-- **StabilizerVault**: Contract responsible for minting/burning LUKAS to maintain peg stability
+- **Lukas Protocol**: An experimental token prototype with a project-defined LatAm Peso Index (LPI) reference
+- **LukasToken**: ERC20 token ($LUKAS); its LPI target is not a market-price guarantee or redemption right
+- **StabilizerVault**: Prototype mint/buyback module for price-deviation scenarios; not a verified live stabilization system
 - **LatAmBasketIndex**: Oracle contract providing fair price based on LatAm currency basket
 - **LukasHook**: Uniswap V4 hook for monitoring and stabilizing the LUKAS/USDC pool price
 - **Sepolia**: Ethereum testnet for contract testing and validation

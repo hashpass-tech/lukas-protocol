@@ -8,7 +8,7 @@ import {Owned} from "solmate/src/auth/Owned.sol";
 /**
  * @title LatAmBasketIndex
  * @notice Canonical on-chain oracle for the LatAm Peso Index (LPI)
- * @dev Calculates weighted basket: Σ (Fiat/USD_i * weight_i)
+ * @dev Calculates a project-defined weighted currency-price reference: Σ (Fiat/USD_i * weight_i)
  * 
  * Basket Composition (immutable after deployment):
  * - BRL: 40% (4000 bps)
@@ -19,7 +19,7 @@ import {Owned} from "solmate/src/auth/Owned.sol";
  * 
  * Total: 100% (10000 bps)
  * 
- * 1 LUKAS ≈ 1 LPI (LatAm Peso Index)
+ * LPI is a price reference. It does not establish LUKAS market-price parity or redemption.
  */
 contract LatAmBasketIndex is ILatAmBasketIndex, Owned {
     /// @notice Basis points denominator (100% = 10000)

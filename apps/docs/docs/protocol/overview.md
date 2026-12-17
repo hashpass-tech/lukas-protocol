@@ -24,8 +24,8 @@ These weights are project-selected parameters. The LPI is not an official or ind
 
 1. Configured price feeds provide USD prices for the basket currencies.
 2. `LatAmBasketIndex` calculates the weighted reference value.
-3. Users trade LUKAS against USDC in a Uniswap v4 pool; the market price may move away from the reference.
-4. `LukasHook` observes pool ticks and emits a deviation signal. It does not trade or change supply inside a user swap.
+3. If a market is selected, users may trade LUKAS against USDC in a pool; its market price may move away from the reference.
+4. The repository's candidate `LukasHook` observes a v4 pool and emits a deviation signal. It does not trade or change supply inside a user swap. LPI publication does not require this hook, and the production market architecture remains provisional.
 5. A separately authorized keeper can call the paused-by-default `LukasRebalanceExecutor`. Above the reference, it asks the vault to mint capped LUKAS and sells it into the pool. Below the reference, it requests capped USDC, buys LUKAS, and returns the tokens to the vault to burn.
 
 The executor checks feed freshness, TWAP history, deviation limits, trade caps, cooldown, and minimum output. Each rebalance path is atomic. This is a local source baseline; the new hook, executor, and LUKAS/USDC pool have not been deployed to Sepolia.

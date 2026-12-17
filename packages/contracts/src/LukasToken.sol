@@ -3,8 +3,8 @@ pragma solidity ^0.8.24;
 
 /**
  * @title LukasToken
- * @notice $LUKAS - The Gravity Center of LatAm Pesos
- * @dev Basket-stable token pegged to the LatAm Peso Index (LPI)
+ * @notice LUKAS (LKS), an experimental token with a project-defined LPI reference
+ * @dev This ERC-20 does not enforce a market price, hold peso reserves, or provide redemption.
  * 
  * Basket Composition:
  * - BRL: 40%
@@ -13,7 +13,7 @@ pragma solidity ^0.8.24;
  * - CLP: 10%
  * - ARS: 5%
  * 
- * 1 LUKAS ≈ 1 LPI (LatAm Peso Index)
+ * The project's proposed target is 1 LKS per LPI unit. This contract alone does not enforce it.
  */
 contract LukasToken {
     string public constant name = "LUKAS";

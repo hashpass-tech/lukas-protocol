@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # ¿Qué es $LUKAS?
 
-$LUKAS es un proyecto comunitario de token meme. Su referencia de precio prevista es el LatAm Peso Index (LPI), definido por el proyecto y calculado con ponderaciones aplicadas a los precios de cinco monedas latinoamericanas. El repositorio actual contiene contratos prototipo y fixtures de mercado de testnet; no es una stablecoin de producción ni un sistema de canje funcional.
+LUKAS (LKS) es una visión de moneda digital regional con un token que actualmente se prueba en testnets. Está diseñado para referenciar el LatAm Peso Index (LPI), definido por el proyecto, un cálculo ponderado de cinco precios de monedas. El LPI no es colateral ni un derecho de canje. Las entradas actuales de los mercados de pesos son sintéticas, no cotizaciones FX en vivo, y el repositorio no muestra estabilización de precio, reservas en pesos ni canjes para usuarios verificados en vivo. Esta visión no garantiza un precio de mercado ni un valor estable.
 
 ## Características principales
 
@@ -15,7 +15,7 @@ El LPI usa las ponderaciones publicadas para BRL, MXN, COP, CLP y ARS. Es un ind
 Las ponderaciones canónicas son BRL 40%, MXN 30%, COP 15%, CLP 10% y ARS 5%. Son parámetros elegidos por el proyecto; no se derivan de cálculos del PIB ni del volumen de comercio.
 
 ### Contratos prototipo
-El repositorio incluye código para el token, el oráculo, el hook, la bóveda y el reequilibrio. El nuevo hook y el ciclo completo de reequilibrio tienen cobertura de pruebas local, pero no se han desplegado en Sepolia. El diseño actual no garantiza que LUKAS se negocie al valor del LPI ni que se pueda canjear por monedas.
+El repositorio incluye código para el token, el oráculo, el hook, la bóveda y el reequilibrio. El nuevo hook y el ciclo completo de reequilibrio tienen cobertura de pruebas local, pero no se han desplegado en Sepolia. El diseño propuesto no garantiza que LUKAS se negocie al valor del LPI ni que se pueda canjear por monedas.
 
 ## Casos de uso potenciales
 

@@ -1,0 +1,204 @@
+\documentclass[11pt,oneside]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\input{generated-state.tex}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\hypersetup{pdfauthor={LUKAS Protocol Research},pdftitle={LPI and LUKAS Protocol Research Draft v\ManuscriptVersion}}
+
+\title{\textbf{LatAm Peso Index (LPI) and LUKAS}\\
+\large Protocol Description, Implementation Status, and Architecture Review}
+\author{LUKAS Protocol Research}
+\date{Research draft v\ManuscriptVersion \\ State snapshot: \SnapshotDate}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\fcolorbox{black!25}{black!4}{\parbox{0.92\linewidth}{\textbf{Status.} Public technical research draft. This paper describes repository source and deployment records as of \SnapshotDate. It is not an audited monetary design, a live-chain attestation, an FX index publication, or a price or redemption promise.}}
+\end{center}
+
+\begin{abstract}
+This paper documents the current LatAm Peso Index (LPI) and LUKAS design, separates source-code behavior from local test evidence and testnet records, and evaluates whether Uniswap v4 hooks are necessary. The repository computes a weighted sum of five configured USD price readings and contains a local swap and supply-response prototype. Its current Sepolia records describe a synthetic, project-controlled test basket that remains unfinalized; the current UUPS hook, executor, and LUKAS/USDC market are not recorded as deployed. Local Foundry tests exercise a full cycle with synthetic feeds, but do not establish live FX accuracy, market stability, solvency, or production readiness. The architectural conclusion is that an LPI release does not require a Uniswap v4 hook. A hook remains an optional market adapter that should be selected only if comparative evidence shows a needed benefit.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Purpose and evidence standard}
+
+The first public paper, v0.1.0, described a regional monetary framework and presented a v4 hook as its stabilizing substrate. This revision narrows the claims to what can be traced to current source, local tests, and repository deployment records. Socio-political claims, regional market-size estimates, and claims of reduced transaction costs or monetary stability are not repeated as established results because the current implementation and evidence do not demonstrate them.
+
+Throughout this paper, statements are distinguished as follows:
+\begin{itemize}
+  \item \textbf{Source behavior}: implemented in the checked-in contract source.
+  \item \textbf{Local test evidence}: exercised by a local Foundry test, not by a live network.
+  \item \textbf{Deployment record}: written in the repository's deployment registry; it may be stale and is not independent chain verification.
+  \item \textbf{Live verification}: checked against a recent chain state and linked to a dated receipt or explorer record. No fresh RPC verification is claimed here.
+\end{itemize}
+
+The software versions at this snapshot are monorepo \RootSoftwareVersion, contracts package \ContractsPackageVersion, and LUKAS token source \LukasTokenSourceVersion. The manuscript has its own independent version, \ManuscriptVersion.
+
+\section{Index definition and meaning}
+
+\subsection{Current code definition}
+
+The current \texttt{LatAmBasketIndex} source uses the following default weights:
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Currency & Weight & Basis points \\
+\midrule
+\WeightRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+For configured price readings $p_i$ denominated in USD per unit of currency $i$, the source computes:
+\[
+  I_{USD} = \frac{1}{10{,}000}\sum_{i=1}^{5} w_i p_i,
+\]
+where $w_i$ is expressed in basis points. The result is read as the weighted mean price of one unit of each named currency. The contract reports readings at $10^8$ precision and converts its LUKAS reference output to $10^{18}$ precision.
+
+This formula alone does not establish that LPI is an official or representative regional cost-of-living index. The repository does not specify a base date, rebasing rule, consumption or trade basket, independent statistical methodology, or empirical rationale for the fixed weights. A future specification must define those choices before the index is presented as an economic benchmark.
+
+\subsection{Finalization and source control}
+
+The source permits the owner to set weights before calling \texttt{finalize}; finalization checks that weights total 10,000 basis points and that all feeds are set and fresh. Finalized weights cannot be edited. However, \texttt{setFeed} remains owner-callable after finalization. As a result, the owner can change the data source while the same basket contract remains marked finalized. The current contract's finalization is therefore not equivalent to an immutable index definition.
+
+The owner-controlled feed selector is a material governance and oracle risk. A production specification needs to decide whether each index version permanently fixes both its methodology and source set, or explicitly versions source changes under delayed and observable governance. Until then, the words \emph{finalized basket} should be read narrowly as \emph{weights finalized}.
+
+\section{Token and supply-response prototype}
+
+The current token source implements an 18-decimal ERC-20-like token with an initial supply set at construction, an owner-configured minter, and a \texttt{contractVersion} value of \LukasTokenSourceVersion. The source is not upgradeable. Its minter may mint, but its \texttt{burn(from, amount)} path only permits burning tokens held by the minter itself; holders may independently burn their own tokens through \texttt{burnFrom}. An older deployed token record does not acquire these source changes automatically.
+
+The current local supply-response design separates observation from execution:
+\begin{enumerate}
+  \item A LUKAS/USDC pool supplies a market price in the prototype.
+  \item The hook records observations and emits price-deviation and rebalance-suggestion events; it does not trade, mint, burn, or apply a swap delta in its callback.
+  \item A separate executor compares a mature pool TWAP with the basket reference and checks feed freshness, deviation, trade caps, cooldown, and minimum output.
+  \item Above the reference, the vault authorizes capped LUKAS minting for a sale into the pool. Below the reference, it releases capped USDC for a buy; purchased LUKAS is returned to the vault and burned.
+\end{enumerate}
+
+An authorized operator must call the executor. The hook does not initiate an automatic rebalance. The code describes a bounded discretionary intervention path; it does not prove that trades will restore a reference price, that the vault can satisfy arbitrary demand, or that the LUKAS market price will track the computed index.
+
+\section{Architecture assessment: does LPI need a v4 hook?}
+
+\subsection{Finding}
+
+No. Publishing or calculating LPI does not require a swap pool, and therefore does not require a Uniswap v4 hook. A token market and optional supply response need market data, execution, and authority rules, but those components can be designed independently of the index contract.
+
+Uniswap describes hooks as optional per-pool contracts selected when a pool is initialized. A v4 pool can operate without a hook. The current LUKAS hook uses the \HookPermissions callbacks with bitmap \HookPermissionBitmap; its implementation records swap observations and emits signals. The executor remains separate. This means the current architecture adds hook-specific deployment and upgrade complexity without removing the keeper dependency.
+
+\subsection{Architecture options}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{p{0.21\linewidth}XX}
+\toprule
+Candidate & Possible benefit & Evidence and open questions \\
+\midrule
+LPI contract and publication only & Establishes and exposes the index with the smallest market-related surface. & Must still define index units, methodology, feed sources, source governance, precision, fallback, and correction policy. \\
+Hookless pool with oracle/indexer and keeper & Separates swaps and execution from callback code; avoids hook address mining and callback cost. & Needs a robust observation and reorg strategy, stale-data policy, manipulation analysis, keeper liveness, and independent review of oracle assumptions. \\
+Uniswap v4 pool with hook plus executor & Can record observations in swap callbacks and keep a contract-maintained TWAP history. & Callback gas, permission-address constraints, owner-controlled UUPS upgrades, and pool migration costs must be justified against measured safety or operational benefit. A keeper is still required. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Provisional recommendation}
+
+Treat the hook as an optional market adapter, not as a defining requirement of LPI or of a future LUKAS release. First settle the index methodology and feed-governance model. If the product requires swaps and supply response, compare a hookless market path with the hooked v4 path under the same liquidity, manipulation, latency, keeper, and failure assumptions. Retain the hook only if that evaluation shows a specific benefit worth its gas, deployment, and upgrade costs.
+
+The v4 pool records its hook address in the pool key, and the hook's low address bits encode callback permissions. The existing proxy can preserve its address across an implementation upgrade, but changing callback permissions requires a new pool and a liquidity migration plan. The proxy-and-hook combination in this repository is a project design; it is not presented as a Uniswap-endorsed upgrade standard.
+
+\section{Current implementation and control boundaries}
+
+\begin{longtable}{p{0.18\linewidth}p{0.37\linewidth}p{0.37\linewidth}}
+\toprule
+Component & Implemented behavior & Control and unresolved boundary \\
+\midrule
+\endhead
+Index & Weighted sum of five USD readings; source checks freshness and supports finalization. & Owner controls feeds, including after weight finalization. The economic meaning and weight rationale are not independently validated. \\
+Synthetic feed AMM & Constant-product test market with reserves and a TWAP interface. & Project controls synthetic token and seeded reserve ratio. It is a test fixture, not a live FX venue or redemption reserve. \\
+Hook & Swap observation, TWAP history, deviation events, and UUPS upgrade path. & Owner controls upgrades and index selection. It does not perform the rebalance in the swap callback. \\
+Executor & Exact-input market trade with freshness, TWAP, deviation, cap, cooldown, pause, and minimum-output checks. & Starts paused; owner configures an operator and limits; operator calls each action. \\
+Vault & Authorizes bounded minting and collateral release; burns purchased LUKAS. & Owner-controlled authorization and limits. Production governance, collateral policy, and a complete solvency model are not established. \\
+Token & Non-upgradeable token source with owner-configured minter. & A deployed older token cannot be upgraded in place. No holder governance or basket redemption flow is implemented. \\
+\bottomrule
+\end{longtable}
+
+\section{Sepolia record at the snapshot}
+
+The values below are taken from repository deployment records updated \PoolRecordUpdatedAt. They have not been re-queried from Sepolia for this paper. The test basket record is \BasketStatus, with the basket-finalized flag false. The quote asset is Sera faucet USDC, distinct from Circle Sepolia USDC. The named synthetic tokens are not fiat-backed peso tokens, and the seeded reserve ratios are project-selected test prices.
+
+Recorded quote-token address:\\
+\begin{center}
+\QuoteTokenAddress
+\end{center}
+
+\begin{center}
+\scriptsize
+\begin{longtable}{llrlr}
+\toprule
+Currency & Test token & Weight & Recorded AMM address & Seeded price \\
+\midrule
+\TestPoolRows
+\bottomrule
+\end{longtable}
+\end{center}
+
+The registry marks the current test-stack LukasToken, StabilizerVault, UUPS LukasHook, and LukasRebalanceExecutor as not deployed. It records no new LUKAS/USDC v4 pool. The registry separately contains older Sepolia entries for a token (\LegacyTokenAddress), index (\LegacyBasketAddress), vault (\LegacyVaultAddress), and simplified hook (\LegacyHookAddress). Those legacy records are not proof that the current source stack is deployed, and they were not live-verified for this paper.
+
+No mainnet production LPI/LUKAS stack is recorded by the current deployment data. The project-owned peso AMMs are test infrastructure only.
+
+\section{Local test evidence}
+
+On \FullSuiteRunDate, the complete local Foundry test suite under \texttt{packages/contracts} passed: \FullSuiteResult. This includes Fhenix suites that are outside the LPI market path and remains local functional evidence, not an audit or live-chain check.
+
+The LPI/LUKAS-focused suites included:
+\begin{itemize}
+  \item \texttt{test/LukasFullCycleE2E.t.sol}: 3 passed, 0 failed. This suite exercises user swaps, pool price movement, basket changes, and the mint/sell and buy/burn paths using local synthetic markets.
+  \item \texttt{test/LukasHookUpgradeable.t.sol}: 6 passed, 0 failed. This suite exercises the local hook proxy, permissions, TWAP history, and bounded executor behavior.
+\end{itemize}
+
+These results support functional behavior in a local test environment. They do not validate the Sepolia deployment records, external price quality, liquidity adequacy, economic convergence, production security, or resistance to an informed adversary. No independent audit or live-chain verification is claimed.
+
+\section{Open research and engineering gates}
+
+Before the system is described as a stable monetary instrument, the project needs evidence for:
+\begin{enumerate}
+  \item a publishable index methodology, including the unit, weight rationale, base period, rebasing, source aggregation, and correction policy;
+  \item source quality, source independence, update authority, stale-data behavior, and explicit versioning of source changes;
+  \item manipulation resistance under thin liquidity, stale or divergent feeds, adversarial trades, and delayed keepers;
+  \item supply and collateral behavior during sustained one-way flows, price gaps, and exhausted vault limits;
+  \item the comparative cost, safety, liveness, and upgrade model of hookless and hook-based market architectures;
+  \item independent security review, upgrade/storage validation, fork testing, testnet deployment checks, and live verification before deployment claims.
+\end{enumerate}
+
+The next engineering milestone should first close the index-source governance and measurement specification. A swap-enabled release and a hook choice should follow only after those inputs and market requirements are explicit.
+
+\section{License and scope}
+
+The repository's root license is MIT for the covered software. This research paper does not determine rights in names, marks, patents, or assets not covered by that license. It is an engineering description, not investment, monetary, legal, or financial advice, and does not offer redemption or value guarantees.
+
+\section{References}
+
+\begin{enumerate}
+  \item Uniswap Developers, \emph{Uniswap v4 Hooks}, especially the optional-hook, pool initialization, callback-permission, and address requirements. \url{https://developers.uniswap.org/docs/protocols/v4/concepts/hooks}
+  \item Uniswap Developers, \emph{PoolManager}, including pool initialization and optional hook attachment. \url{https://developers.uniswap.org/docs/protocols/v4/concepts/poolmanager}
+  \item OpenZeppelin, \emph{Proxy and UUPS documentation}. \url{https://docs.openzeppelin.com/contracts/5.x/api/proxy}
+  \item EIP-1967, \emph{Proxy Storage Slots}. \url{https://eips.ethereum.org/EIPS/eip-1967}
+  \item LUKAS repository, contract source and deployment snapshots cited above. The release manifest contains source checksums.
+\end{enumerate}
+
+\end{document}

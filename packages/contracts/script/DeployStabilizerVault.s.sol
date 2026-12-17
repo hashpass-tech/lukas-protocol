@@ -7,7 +7,7 @@ import {LukasToken} from "../src/LukasToken.sol";
 
 /**
  * @title DeployStabilizerVault
- * @notice Deploys the StabilizerVault for LUKAS peg maintenance
+ * @notice Deploys the StabilizerVault prototype for LPI-reference deviation tests
  * @dev Requires LukasToken, LatAmBasketIndex, and USDC addresses
  */
 contract DeployStabilizerVault is Script {

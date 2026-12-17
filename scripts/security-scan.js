@@ -291,6 +291,12 @@ function scanFile(filePath) {
                 excludePattern.test(line)
               );
             }
+            if (
+              name === 'Ethereum Private Keys (64 hex)' &&
+              isDocumentChecksum(filePath, line)
+            ) {
+              shouldExclude = true;
+            }
             const previousLine = lineNum > 0 ? lines[lineNum - 1] : '';
             if (
               /ERC1967_IMPLEMENTATION_SLOT\s*=\s*$/.test(previousLine) &&
@@ -326,6 +332,15 @@ function scanFile(filePath) {
     log(`Warning: Could not scan ${filePath}: ${error.message}`, colors.yellow);
     return [];
   }
+}
+
+function isDocumentChecksum(filePath, line) {
+  return (
+    /(?:^|\/)SHA256SUMS$/i.test(filePath) ||
+    /sha-?256/i.test(line) ||
+    /\.(?:pdf|tex|json|md|sol)"\s*:\s*"[a-f0-9]{64}"/i.test(line) ||
+    /\|\s*`[^`]+`\s*\|\s*`?[a-f0-9]{64}`?\s*\|/i.test(line)
+  );
 }
 
 // Check for common vulnerability patterns

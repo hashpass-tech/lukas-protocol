@@ -74,7 +74,7 @@ export function JoinMovementSection() {
         <p className="text-lg text-muted-foreground mb-10 leading-relaxed font-medium">
           <Trans
             i18nKey="intro.description"
-            fallback="$LUKAS is the first regional stable-basket meme coin designed to unify Latin American currency volatility into a single, gravity-centered asset."
+            fallback="$LUKAS is a regional digital-currency vision with a testnet token referencing the project-defined LPI. The index is not collateral, and no market price or user redemption is guaranteed."
           />
         </p>
         
@@ -142,7 +142,7 @@ export function JoinMovementSection() {
       <p className="text-lg text-muted-foreground mb-10 leading-relaxed font-medium">
         <Trans
           i18nKey="intro.description"
-          fallback="$LUKAS is the first regional stable-basket meme coin designed to unify Latin American currency volatility into a single, gravity-centered asset."
+          fallback="$LUKAS is a regional digital-currency vision with a testnet token referencing the project-defined LPI. The index is not collateral, and no market price or user redemption is guaranteed."
         />
       </p>
       

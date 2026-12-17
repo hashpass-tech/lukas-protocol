@@ -244,7 +244,7 @@ export const deployedContracts: Contract[] = [
     id: 'lukas-hook-amoy',
     name: 'LukasHook',
     category: 'Hooks',
-    description: 'Uniswap V4 hook for peg stabilization integration.',
+    description: 'Prototype Uniswap v4 hook for observing LUKAS pool-price deviation from the LPI reference.',
     deployment: {
       address: '0x5b73C5498c1E3b4dbA84de0F1833c4a029d90519',
       block: 0,
@@ -621,7 +621,7 @@ export const deployedContracts: Contract[] = [
     id: 'stabilizer-vault-mainnet',
     name: 'StabilizerVault',
     category: 'Vault',
-    description: 'Manages peg stabilization through minting and buyback mechanisms on Ethereum Mainnet.',
+    description: 'Placeholder for proposed LPI price-deviation responses through mint and buyback actions.',
     deployment: {
       address: '0x0000000000000000000000000000000000000000',
       block: 0,
@@ -699,7 +699,7 @@ export const deployedContracts: Contract[] = [
     id: 'lukas-hook-mainnet',
     name: 'LukasHook',
     category: 'Hooks',
-    description: 'Uniswap V4 hook for peg stabilization integration on Ethereum Mainnet.',
+    description: 'Placeholder for a Uniswap v4 hook that observes LUKAS price deviation from the LPI reference.',
     deployment: {
       address: '0x0000000000000000000000000000000000000000',
       block: 0,

@@ -2,10 +2,11 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, File, Twitter, Send, Link2, Check, Image } from 'lucide-react';
+import { X, FileText, File, Twitter, Send, Link2, Check, Image, Download, ExternalLink } from 'lucide-react';
 import { Trans } from '@/components/Trans';
 import { useTranslation } from '@/lib/translator';
 import { AudioPlayer } from '@/components/ui/AudioPlayer';
+import manuscriptCatalog from '@/data/manuscriptCatalog.json';
 
 interface DownloadModalProps {
   isOpen: boolean;
@@ -49,13 +50,10 @@ export const DownloadModal = ({ isOpen, onClose }: DownloadModalProps) => {
     ];
   };
 
-  const handleDownload = (type: 'pdf' | 'txt' | 'image' | 'audio', audioPath?: string) => {
+  const handleDownload = (type: 'txt' | 'image' | 'audio', audioPath?: string) => {
     let path = '';
     
     switch (type) {
-      case 'pdf':
-        path = '/docs/whitepaper-lukas-v0.1.0.pdf';
-        break;
       case 'txt':
         path = '/docs/lukas_manifesto_block_927773.txt';
         break;
@@ -76,6 +74,14 @@ export const DownloadModal = ({ isOpen, onClose }: DownloadModalProps) => {
       document.body.removeChild(link);
     }
   };
+
+  const dateLocale = locale === 'cl' ? 'es-CL' : locale;
+  const formatReleaseDate = (date: string) => new Intl.DateTimeFormat(dateLocale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`));
 
   const handleShare = (platform: 'twitter' | 'telegram' | 'copy') => {
     const url = typeof window !== 'undefined' ? window.location.origin : 'https://lukas.lat';
@@ -107,7 +113,7 @@ export const DownloadModal = ({ isOpen, onClose }: DownloadModalProps) => {
           
           {/* Modal */}
           <motion.div
-            className="fixed left-4 right-4 top-4 sm:top-1/2 sm:-translate-y-1/2 z-50 max-w-md max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-4rem)] overflow-y-auto mx-auto"
+            className="fixed left-4 right-4 top-4 sm:top-1/2 sm:-translate-y-1/2 z-50 max-w-lg max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-4rem)] overflow-y-auto mx-auto"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -129,38 +135,149 @@ export const DownloadModal = ({ isOpen, onClose }: DownloadModalProps) => {
 
               {/* Content */}
               <div className="p-3 sm:p-4 space-y-3 sm:space-y-4 max-h-[60vh] sm:max-h-none overflow-y-auto">
-                {/* Documents Download Options */}
+                {/* Foundational edition and versioned manuscript upgrades */}
+                <section className="space-y-4" aria-labelledby="manuscript-downloads-title">
+                  <div className="space-y-1.5">
+                    <h3 id="manuscript-downloads-title" className="text-sm text-muted-foreground font-medium">
+                      <Trans i18nKey="download.documents" fallback="Documents" />
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      <Trans i18nKey="download.upgrades_description" fallback="The original edition stays available alongside each later technical revision." />
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-3 sm:p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-full bg-red-500/10">
+                        <FileText className="w-5 h-5 text-red-500" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-sm">
+                            <Trans i18nKey="download.foundation" fallback="Foundational whitepaper" />
+                          </span>
+                          <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            v{manuscriptCatalog.foundational.version}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          <Trans i18nKey="download.foundation_description" fallback="The original LUKAS whitepaper and foundational edition." />
+                        </p>
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                          <span className="text-xs text-muted-foreground">
+                            PDF <span aria-hidden="true">·</span> {formatReleaseDate(manuscriptCatalog.foundational.asOf)}
+                          </span>
+                          <div className="flex items-center gap-3">
+                            <a
+                              href={manuscriptCatalog.foundational.pdf}
+                              download
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <Trans i18nKey="download.download_pdf" fallback="Download PDF" />
+                            </a>
+                            <a
+                              href={manuscriptCatalog.foundational.githubPdf}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${t('download.view_on_github')} v${manuscriptCatalog.foundational.version}`}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline"><Trans i18nKey="download.view_on_github" fallback="View on GitHub" /></span>
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {manuscriptCatalog.upgrades.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground font-medium">
+                        <Trans i18nKey="download.upgrades" fallback="Manuscript upgrades" />
+                      </p>
+                      <div className="space-y-2">
+                        {manuscriptCatalog.upgrades.map((release, index) => (
+                          <div
+                            key={release.version}
+                            className="flex items-center gap-3 rounded-xl border border-border bg-accent/20 p-3"
+                          >
+                            <div className="p-2 rounded-full bg-sky-500/10">
+                              <FileText className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-medium">v{release.version}</span>
+                                {index === 0 && (
+                                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                                    <Trans i18nKey="download.latest" fallback="Latest" />
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                <Trans i18nKey="download.research_draft" fallback="Technical research draft" />
+                                <span aria-hidden="true"> · </span>
+                                <time dateTime={release.asOf}>{formatReleaseDate(release.asOf)}</time>
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <a
+                                href={release.pdf}
+                                download
+                                aria-label={`${t('download.download_pdf')} v${release.version}`}
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                              >
+                                <Download className="w-4 h-4" />
+                                <span className="hidden sm:inline"><Trans i18nKey="download.download_pdf" fallback="Download PDF" /></span>
+                              </a>
+                              <a
+                                href={release.githubPdf}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${t('download.view_on_github')} v${release.version}`}
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                                <span className="hidden sm:inline"><Trans i18nKey="download.view_on_github" fallback="View on GitHub" /></span>
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="border-t border-border pt-3">
+                    <a
+                      href={manuscriptCatalog.githubHistory}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <Trans i18nKey="download.version_history" fallback="Browse all versions on GitHub" />
+                    </a>
+                  </div>
+                </section>
+
+                {/* Manifesto download */}
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground font-medium">
-                    <Trans i18nKey="download.documents" fallback="Documents" />
+                    <Trans i18nKey="download.manifesto_section" fallback="Manifesto" />
                   </p>
-                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                    <button
-                      onClick={() => handleDownload('pdf')}
-                      className="flex flex-col items-center gap-2 p-2 sm:p-3 rounded-xl border border-border bg-accent/30 hover:bg-accent/60 transition-colors group"
-                    >
-                      <div className="p-1.5 sm:p-2 rounded-full bg-red-500/10 group-hover:bg-red-500/20 transition-colors">
-                        <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-red-500" />
-                      </div>
-                      <span className="text-xs sm:text-sm font-medium text-center">
-                        <Trans i18nKey="download.whitepaper" fallback="Whitepaper" />
-                      </span>
-                      <span className="text-xs text-muted-foreground">PDF</span>
-                    </button>
-                    
-                    <button
-                      onClick={() => handleDownload('txt')}
-                      className="flex flex-col items-center gap-2 p-2 sm:p-3 rounded-xl border border-border bg-accent/30 hover:bg-accent/60 transition-colors group"
-                    >
-                      <div className="p-1.5 sm:p-2 rounded-full bg-emerald-500/10 group-hover:bg-emerald-500/20 transition-colors">
-                        <File className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500" />
-                      </div>
-                      <span className="text-xs sm:text-sm font-medium text-center">
-                        <Trans i18nKey="download.manifesto" fallback="Manifesto" />
-                      </span>
-                      <span className="text-xs text-muted-foreground">TXT</span>
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => handleDownload('txt')}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl border border-border bg-accent/30 hover:bg-accent/60 transition-colors group"
+                  >
+                    <div className="p-2 rounded-full bg-emerald-500/10 group-hover:bg-emerald-500/20 transition-colors">
+                      <File className="w-4 h-4 text-emerald-500" />
+                    </div>
+                    <span className="flex-1 text-left text-sm font-medium">
+                      <Trans i18nKey="download.manifesto" fallback="Manifesto" />
+                    </span>
+                    <span className="text-xs text-muted-foreground">TXT</span>
+                  </button>
                 </div>
 
                 {/* Infographic Download Option */}

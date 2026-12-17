@@ -11,7 +11,7 @@
 | `SyntheticPesoAMM` | Controlled constant-product test AMM and 30-minute TWAP feed. | Five Sera-token reference AMMs are recorded in [`sepolia-peso-pools.json`](../deployments/sepolia-peso-pools.json). Their ratios are fixtures, not independent FX rates. |
 | `StabilizerVault` | Mint/burn plus bounded USDC release and basket-version update. Legacy v4 liquidity methods remain incomplete. | New full-cycle vault path not deployed. Existing registry entry is historical. |
 | `LukasHook` | ERC-1967/UUPS proxy implementation, permission factory, observations, fail-open oracle signal, and basket-version setter. | New proxy is not deployed. Registry entry `0xB6EAA80E5446895a6d7136e90c97821550e51805` is labeled `1.0.0-simplified`. |
-| `LukasRebalanceExecutor` | Operator-triggered, paused-by-default executor. Over-peg mints/sells LUKAS; under-peg releases USDC, buys LUKAS, and burns output. | Not deployed. The swap-stack script deploys it paused, with no operator enabled. |
+| `LukasRebalanceExecutor` | Operator-triggered, paused-by-default executor that can submit bounded trades in response to deviation from the LPI reference. | Not deployed. The swap-stack script deploys it paused, with no operator enabled. |
 | `LukasTestLiquidityManager` | Owner-controlled testnet-only v4 liquidity position manager. | Source and script are ready; not deployed. |
 | LUKAS/USDC v4 pool | Local full-range pool used by integration tests. | The Sepolia swap-stack script can initialize and seed a new hooked pool; none has been created. |
 

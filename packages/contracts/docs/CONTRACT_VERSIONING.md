@@ -23,7 +23,7 @@ Uniswap v4 uses the hook address's low 14 bits as the callback permission bitmap
 
 ## Rebalance flow
 
-The hook records pool ticks and emits `PegDeviation` / `RebalanceSuggested`. It does not mint or burn during a swap callback. The separate `LukasRebalanceExecutor` is restricted to configured operators and one pool. Before a trade it:
+The hook records pool ticks and emits `PegDeviation` / `RebalanceSuggested`. These legacy event names describe deviation from the LPI reference, not a guaranteed peg or stable market price. The hook does not mint or burn during a swap callback. The separate `LukasRebalanceExecutor` is restricted to configured operators and one pool. Before a trade it:
 
 1. Starts paused and rejects stale basket feeds; an owner must configure and explicitly unpause it.
 2. Reads a hook-recorded TWAP spanning at least 30 minutes and compares it with the LPI fair price.

@@ -8,7 +8,7 @@ The system will enable users to swap LUKAS for USDC and vice versa through the U
 
 ## Glossary
 
-- **LUKAS Token**: The basket-stable token pegged to the LatAm Peso Index (LPI), deployed at `0x63524b53983960231b7b86CDEdDf050Ceb9263Cb`
+- **LUKAS Token**: Experimental ERC20 with a project-defined LPI reference; this address is a legacy deployment record, not evidence of a live price guarantee
 - **USDC**: USD Coin stablecoin, deployed at `0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582`
 - **PoolManager**: Uniswap V4 PoolManager contract at `0x48411eFDE2D053B2Fa9456d91dad8a9BE7a1574E`
 - **Pool**: LUKAS/USDC trading pair with 0.3% fee and 60 tick spacing

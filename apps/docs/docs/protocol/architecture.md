@@ -6,6 +6,8 @@ sidebar_position: 3
 
 Deep dive into the LUKAS Protocol technical implementation. The data-source diagram below describes the intended external-feed architecture; the current Sepolia baseline instead uses project-owned synthetic AMM feeds.
 
+> **Architecture status:** The Uniswap v4 hook below is a repository prototype, not a required LPI component or a selected production architecture. LPI calculation can be released independently. The project is comparing hooked and hookless market/oracle/keeper designs; see [Integrations](./integrations) and the [versioned architecture review](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md).
+
 ## Current hook and rebalancing implementation
 
 The flow implemented in the current source uses a different boundary from the older mint/burn diagrams later on this page:
@@ -23,7 +25,7 @@ flowchart LR
 
 The hook validates the LUKAS/USDC pair, records tick observations, and emits deviation and rebalance signals. The executor checks fresh basket feeds, a mature TWAP, deviation, token input caps, cooldown, and minimum output, then makes an exact-input PoolManager swap. Above reference, it calls `StabilizerVault` to mint bounded LUKAS and returns USDC proceeds; below reference, it draws bounded USDC, buys LUKAS, and calls the vault to burn it. The executor starts paused and requires owner configuration before use.
 
-Four Foundry integration tests pass locally against the vendored PoolManager, including proxy upgrade/state preservation, both rebalance directions, and inverse token ordering. The UUPS hook, executor, and LUKAS/USDC pool have not been deployed on Sepolia. The diagrams below that show automatic vault actions describe an earlier conceptual design, not the current implementation. See [hook upgradeability and rebalancing](../contracts/hook-upgradeability-and-rebalancing).
+Local Foundry checks passed on 2026-12-17: 6 hook/upgrade tests and 3 full-cycle tests against local synthetic feeds and the vendored PoolManager. They are not Sepolia evidence. The UUPS hook, executor, and LUKAS/USDC pool have not been deployed on Sepolia. The diagrams below that show automatic vault actions describe an earlier conceptual design, not the current implementation. See [hook upgradeability and rebalancing](../contracts/hook-upgradeability-and-rebalancing).
 
 ## System Overview
 
@@ -51,7 +53,7 @@ Four Foundry integration tests pass locally against the vendored PoolManager, in
 │                      CORE PROTOCOL                                  │
 │  ┌─────────────────┐              ┌─────────────────┐               │
 │  │   LukasToken    │◀────────────▶│ StabilizerVault │               │
-│  │    (ERC-20)     │  mint/burn   │  (Peg Manager)  │               │
+│  │    (ERC-20)     │  mint/burn   │  (Reference Vault)  │               │
 │  └─────────────────┘              └────────┬────────┘               │
 │                                            │                        │
 │                                   ┌────────▼────────┐               │
@@ -152,11 +154,13 @@ interface ILatAmBasketIndex {
 
 ### StabilizerVault
 
-Manages peg stabilization through mint/burn operations:
+Prototype supply response around an LPI reference (not a price guarantee):
+
+> The following state machine is conceptual. Current source uses a separately called, operator-controlled executor; the current hook, executor, and LUKAS/USDC pool are not recorded as deployed on Sepolia. A successful trade would not prove convergence to the reference.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                 STABILIZATION STATE MACHINE                     │
+│          REFERENCE RESPONSE (CONCEPTUAL)                         │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │    ┌──────────────┐                                             │
@@ -177,12 +181,12 @@ Manages peg stabilization through mint/burn operations:
 │           │ Cooldown Passed                                     │
 │           ▼                                                     │
 │    ┌──────────────┐                                             │
-│    │  STABILIZE   │                                             │
+│    │ATTEMPT ACTION│                                             │
 │    └──────┬───────┘                                             │
 │           │                                                     │
 │     ┌─────┴─────┐                                               │
 │     ▼           ▼                                               │
-│  Price > Fair  Price < Fair                                     │
+│  Price > LPI   Price < LPI                                      │
 │     │           │                                               │
 │     ▼           ▼                                               │
 │  MINT &      BUY &                                              │
@@ -200,6 +204,9 @@ Manages peg stabilization through mint/burn operations:
 ```
 
 **Key Parameters:**
+
+The values below are from an earlier conceptual model; they are not evidence of deployed production settings.
+
 | Parameter | Value | Description |
 |-----------|-------|-------------|
 | `deviationThreshold` | 200 (2%) | Minimum deviation to trigger |
@@ -208,33 +215,34 @@ Manages peg stabilization through mint/burn operations:
 
 ### LukasHook (Uniswap V4)
 
-Monitors swaps and triggers stabilization:
+Records swap observations and emits deviation signals. An authorized keeper must separately call the executor; the hook does not trigger or execute a rebalance.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    HOOK SWAP FLOW                               │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
-│  User      Pool       LukasHook    Oracle      Vault            │
+│  User      Pool       LukasHook    Index       Keeper/Executor  │
 │   │         │            │           │           │              │
 │   │ swap()  │            │           │           │              │
 │   │────────▶│            │           │           │              │
 │   │         │ afterSwap()│           │           │              │
 │   │         │───────────▶│           │           │              │
-│   │         │            │ getFairPrice()        │              │
+│   │         │            │ getIndexReference()  │              │
 │   │         │            │──────────▶│           │              │
 │   │         │            │◀──────────│           │              │
 │   │         │            │           │           │              │
-│   │         │            │ getMarketPrice()      │              │
+│   │         │            │ update TWAP and       │              │
+│   │         │            │ emit deviation signal │              │
 │   │         │            │◀──────────│           │              │
 │   │         │            │           │           │              │
 │   │         │            │ calculateDeviation()  │              │
 │   │         │            │──────┐    │           │              │
 │   │         │            │◀─────┘    │           │              │
 │   │         │            │           │           │              │
-│   │         │            │ [if deviation > 2%]   │              │
-│   │         │            │ triggerStabilization()│              │
-│   │         │            │───────────────────────▶              │
+│   │         │            │           │           │ call executor│
+│   │         │            │           │           │ check limits │
+│   │         │            │           │           │ submit trade │
 │   │         │            │           │           │              │
 │   │         │◀───────────│           │           │              │
 │   │◀────────│            │           │           │              │
@@ -268,10 +276,10 @@ Chainlink Updates ──▶ LatAmBasketIndex ──▶ Price Changed?
            [YES]                            [NO]
               │                               │
               ▼                               ▼
-    Trigger Stabilization            Continue Monitoring
+    Emit Deviation Signal            Continue Monitoring
 ```
 
-### Stabilization Flow
+### Conceptual Reference-Deviation Response
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -285,24 +293,25 @@ Chainlink Updates ──▶ LatAmBasketIndex ──▶ Price Changed?
 │                           │                                     │
 │           ┌───────────────┴───────────────┐                     │
 │           ▼                               ▼                     │
-│     Price ABOVE                     Price BELOW                 │
+│     Price > LPI                     Price < LPI                 │
 │           │                               │                     │
 │           ▼                               ▼                     │
-│     Mint LUKAS                    Use USDC Reserve              │
+│     Mint LUKAS                    Use configured USDC           │
 │           │                               │                     │
 │           ▼                               ▼                     │
 │     Sell to Pool                   Buy from Pool                │
 │           │                               │                     │
 │           ▼                               ▼                     │
-│    Price Decreases                  Burn LUKAS                  │
+│    Price may decrease                Burn LUKAS                  │
 │           │                               │                     │
 │           │                               ▼                     │
-│           │                        Price Increases              │
+│           │                        May increase                  │
 │           │                               │                     │
 │           └───────────────┬───────────────┘                     │
 │                           ▼                                     │
 │                    ┌─────────────┐                              │
-│                    │ PEG RESTORED│                              │
+│                    │ NO          │                              │
+│                    │ GUARANTEE    │                              │
 │                    └─────────────┘                              │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘

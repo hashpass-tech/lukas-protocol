@@ -13,7 +13,7 @@ pragma solidity ^0.8.24;
  * - CLP: 10%
  * - ARS: 5%
  * 
- * 1 LUKAS ≈ 1 LatAm Peso Index (LPI)
+ * LPI is a project-defined price reference; it does not guarantee LUKAS market-price parity.
  */
 interface ILatAmBasketIndex {
     /// @notice Emitted when a price feed is updated

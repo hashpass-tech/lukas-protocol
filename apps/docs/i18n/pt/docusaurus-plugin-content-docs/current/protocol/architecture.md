@@ -6,6 +6,8 @@ sidebar_position: 3
 
 Análise detalhada da implementação técnica do protocolo LUKAS. O diagrama de fontes de dados abaixo descreve a arquitetura prevista com feeds externos; a configuração-base atual da Sepolia usa, em vez disso, feeds AMM sintéticos do projeto.
 
+> **Status da arquitetura:** O hook do Uniswap v4 mostrado aqui é um protótipo do repositório, não um componente obrigatório do LPI nem uma arquitetura de produção selecionada. O cálculo do LPI pode ser publicado separadamente. Consulte a [revisão de arquitetura versionada](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md).
+
 ## Implementação atual do hook e do rebalanceamento
 
 O fluxo implementado no código atual tem limites diferentes dos diagramas antigos de emissão/queima apresentados adiante nesta página:
@@ -23,7 +25,7 @@ flowchart LR
 
 O hook valida o par LUKAS/USDC, registra observações de ticks e emite sinais de desvio e rebalanceamento. O executor verifica se os feeds da cesta estão atualizados, se o TWAP amadureceu, o desvio, os limites de entrada de tokens, o intervalo de espera e a saída mínima; em seguida, faz uma troca de entrada exata pelo PoolManager. Acima da referência, chama `StabilizerVault` para emitir uma quantidade limitada de LUKAS e devolve o valor recebido em USDC; abaixo da referência, retira uma quantidade limitada de USDC, compra LUKAS e chama o vault para queimá-los. O executor inicia pausado e exige configuração pelo proprietário antes do uso.
 
-Quatro testes locais de integração com Foundry passaram usando o PoolManager incluído no repositório, incluindo atualização do proxy e preservação de estado, as duas direções de rebalanceamento e a ordem inversa dos tokens. O hook UUPS, o executor e o pool LUKAS/USDC ainda não foram implantados na Sepolia. Os diagramas abaixo que mostram ações automáticas do vault descrevem um design conceitual anterior, não a implementação atual. Consulte [atualização do hook e rebalanceamento](../contracts/hook-upgradeability-and-rebalancing).
+Em 2026-12-17, passaram localmente 6 testes de hook/atualização e 3 do ciclo completo, com feeds sintéticos e o PoolManager incluído no repositório. Eles não são testes da Sepolia. O hook UUPS, o executor e o pool LUKAS/USDC ainda não foram implantados na Sepolia. Os diagramas abaixo que mostram ações automáticas do vault descrevem um design conceitual anterior, não a implementação atual. Consulte [atualização do hook e rebalanceamento](../contracts/hook-upgradeability-and-rebalancing).
 
 ## Visão geral do sistema
 
@@ -51,7 +53,7 @@ Quatro testes locais de integração com Foundry passaram usando o PoolManager i
 │                      CORE PROTOCOL                                  │
 │  ┌─────────────────┐              ┌─────────────────┐               │
 │  │   LukasToken    │◀────────────▶│ StabilizerVault │               │
-│  │    (ERC-20)     │  mint/burn   │  (Peg Manager)  │               │
+│  │    (ERC-20)     │  mint/burn   │  (Reference Vault)  │               │
 │  └─────────────────┘              └────────┬────────┘               │
 │                                            │                        │
 │                                   ┌────────▼────────┐               │
@@ -152,11 +154,13 @@ interface ILatAmBasketIndex {
 
 ### StabilizerVault
 
-Gerencia a estabilização da paridade por meio de operações de emissão e queima:
+Protótipo de resposta da oferta em relação à referência do LPI (sem garantia de preço):
+
+> Este diagrama é conceitual. O código atual usa um executor controlado por operador e chamado separadamente; o hook, o executor e o pool LUKAS/USDC atuais não constam como implantados na Sepolia. Uma operação bem-sucedida não provaria convergência para a referência.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                 STABILIZATION STATE MACHINE                     │
+│                 REFERENCE RESPONSE (CONCEPTUAL)                     │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │    ┌──────────────┐                                             │
@@ -182,7 +186,7 @@ Gerencia a estabilização da paridade por meio de operações de emissão e que
 │           │                                                     │
 │     ┌─────┴─────┐                                               │
 │     ▼           ▼                                               │
-│  Price > Fair  Price < Fair                                     │
+│  Price > LPI  Price < LPI                                     │
 │     │           │                                               │
 │     ▼           ▼                                               │
 │  MINT &      BUY &                                              │
@@ -200,6 +204,8 @@ Gerencia a estabilização da paridade por meio de operações de emissão e que
 ```
 
 **Principais parâmetros:**
+
+Estes valores pertencem a um modelo conceitual anterior; não comprovam que sejam parâmetros de produção implantados.
 | Parâmetro | Valor | Descrição |
 |-----------|-------|-------------|
 | `deviationThreshold` | 200 (2%) | Desvio mínimo para acionar |
@@ -208,7 +214,7 @@ Gerencia a estabilização da paridade por meio de operações de emissão e que
 
 ### LukasHook (Uniswap V4)
 
-Monitora trocas e aciona a estabilização:
+Registra observações de trocas e emite sinais de desvio. Um keeper autorizado precisa chamar o executor separadamente; o hook não inicia nem executa o rebalanceamento.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -268,10 +274,10 @@ Chainlink Updates ──▶ LatAmBasketIndex ──▶ Price Changed?
            [YES]                            [NO]
               │                               │
               ▼                               ▼
-    Trigger Stabilization            Continue Monitoring
+    Emit Deviation Signal            Continue Monitoring
 ```
 
-### Fluxo de estabilização
+### Resposta conceitual ao desvio da referência
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -280,7 +286,7 @@ Chainlink Updates ──▶ LatAmBasketIndex ──▶ Price Changed?
 │                           │                                     │
 │                           ▼                                     │
 │                   ┌───────────────┐                             │
-│                   │ Price vs Fair │                             │
+│                   │ Price vs LPI │                             │
 │                   └───────┬───────┘                             │
 │                           │                                     │
 │           ┌───────────────┴───────────────┐                     │
@@ -288,21 +294,21 @@ Chainlink Updates ──▶ LatAmBasketIndex ──▶ Price Changed?
 │     Price ABOVE                     Price BELOW                 │
 │           │                               │                     │
 │           ▼                               ▼                     │
-│     Mint LUKAS                    Use USDC Reserve              │
+│     Mint LUKAS                    Use configured USDC              │
 │           │                               │                     │
 │           ▼                               ▼                     │
 │     Sell to Pool                   Buy from Pool                │
 │           │                               │                     │
 │           ▼                               ▼                     │
-│    Price Decreases                  Burn LUKAS                  │
+│    Price may decrease                  Burn LUKAS                  │
 │           │                               │                     │
 │           │                               ▼                     │
-│           │                        Price Increases              │
+│           │                        May increase              │
 │           │                               │                     │
 │           └───────────────┬───────────────┘                     │
 │                           ▼                                     │
 │                    ┌─────────────┐                              │
-│                    │ PEG RESTORED│                              │
+│                    │ SEM GARANTIA │                              │
 │                    └─────────────┘                              │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘

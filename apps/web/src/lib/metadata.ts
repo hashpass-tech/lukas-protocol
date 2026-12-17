@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 const siteUrl = "https://lukas.lat";
-const defaultTitle = "$LUKAS - LatAm Basket-Stable Meme Coin";
+const defaultTitle = "$LUKAS (LKS) - Regional Digital Currency Vision";
 const defaultDescription =
-  "The first regional Latin American basket-stable meme coin designed to unify Latin American currency volatility into a single, gravity-centered asset.";
+  "A regional digital-currency vision with a project-defined LatAm Peso Index (LPI) reference. The current token is on testnet; no market-price guarantee or basket-currency redemption is provided.";
 const defaultImage = "/android-chrome-512x512.png";
 
 export const createMetadata = (

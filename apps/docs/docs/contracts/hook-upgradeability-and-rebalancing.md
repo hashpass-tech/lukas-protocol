@@ -36,9 +36,9 @@ Both paths are one atomic transaction. A failed swap, minimum-output check, toke
 
 ## Basket composition and updates
 
-The whitepaper's canonical composition is BRL 40%, MXN 30%, COP 15%, CLP 10%, and ARS 5%. Those are the default weights in `LatAmBasketIndex`. A new basket can set a different composition before finalization; finalization requires all five weights to sum to 10,000 basis points and then locks them. The canonical Sepolia basket remains unfinalized.
+The current source defaults are BRL 40%, MXN 30%, COP 15%, CLP 10%, and ARS 5%; the manuscript treats them as project-selected prototype weights, not a validated regional index methodology. A new basket can set a different composition before finalization; finalization requires all five weights to sum to 10,000 basis points and then locks them. The current Sepolia test basket remains unfinalized. The owner can still replace feeds after finalization.
 
-To adopt a new composition, deploy and finalize a separate basket index, then have the authorized governance owner point both the hook and vault to it. The executor reads the index through the hook, so its reference changes with the hook. The same pool and permission address can be retained. This changes the economic reference and needs governance review; it is not part of the published whitepaper weights.
+To adopt a new composition, deploy and finalize a separate basket index, then have the authorized owner point both the hook and vault to it. The executor reads the index through the hook, so its reference changes with the hook. The same pool and permission address can be retained. This changes the economic reference and needs governance review. Publishing or calculating LPI does not require a v4 hook; the [current architecture review](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md) treats it as optional.
 
 The LUKAS token is not upgradeable. Source version `2.0.0` restricts the minter to burning its own balance; the current deployed token, if different, cannot receive this code in place and needs a documented migration.
 

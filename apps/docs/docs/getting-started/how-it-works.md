@@ -2,9 +2,11 @@
 sidebar_position: 2
 ---
 
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
 # How It Works
 
-LUKAS is a testnet prototype for a token whose reference value is calculated from a weighted basket of Latin American currency price feeds. The public whitepaper is a pre-alpha research draft; the contracts do not guarantee a stable market price or redemption for the underlying currencies.
+LUKAS is a testnet prototype for a token whose reference value is calculated from a weighted basket of Latin American currency price feeds. The current paper is a <a href={useBaseUrl('/docs/whitepaper-lukas-v0.2.0.pdf')}>v0.2.0 public research draft</a>; the contracts do not guarantee a stable market price or redemption for the underlying currencies.
 
 ## Price reference
 
@@ -12,7 +14,7 @@ LUKAS is a testnet prototype for a token whose reference value is calculated fro
 
 ## Market and rebalancing
 
-The intended LUKAS market is one LUKAS/USDC Uniswap v4 pool. The hook records pool observations and emits a signal when spot price differs from the basket reference. It does not intervene during a user's swap.
+The repository contains a candidate LUKAS/USDC Uniswap v4 market. Its hook records pool observations and emits a signal when spot price differs from the basket reference. It does not intervene during a user's swap. LPI calculation and publication do not require a v4 hook; the production market architecture remains under review.
 
 An authorized keeper can call the separate executor after it has sufficient TWAP history:
 

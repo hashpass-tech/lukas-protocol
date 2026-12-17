@@ -4,7 +4,7 @@
 
 ## Architecture
 
-LUKAS rebalancing uses one LUKAS/USDC market and one LPI reference. Each basket currency needs a token input and a price-reference pool; it does not need a separate LUKAS trading market. This baseline uses public Sepolia test stablecoins listed by Sera as the pool base assets and Sera's registered USDC as quote. The AMMs themselves are deployed and controlled by this project.
+LUKAS rebalancing uses one LUKAS/USDC market and one LPI reference. Each basket currency needs a token input and a price-reference pool; it does not need a separate LUKAS trading market. This baseline uses public Sera-listed Sepolia test tokens with peso-related symbols as pool base assets and Sera's registered USDC as quote. These test assets and the project-controlled AMMs do not establish live FX rates or peso reserves for LUKAS.
 
 ```text
 ARST/USDC ─┐

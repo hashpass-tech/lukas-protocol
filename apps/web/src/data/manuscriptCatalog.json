@@ -1,0 +1,23 @@
+{
+  "foundational": {
+    "version": "0.1.0",
+    "artifactRevision": "18",
+    "designation": "Foundational whitepaper",
+    "asOf": "2025-12-11",
+    "pdf": "/docs/whitepaper-lukas-v0.1.0.pdf",
+    "githubPdf": "https://github.com/hashpass-tech/lukas-protocol/blob/main/apps/web/public/docs/whitepaper-lukas-v0.1.0.pdf",
+    "sha256": "57119ceb929f88383369826eca54a6cb6d4c1169c5bad144c791fa0577ec2659"
+  },
+  "githubHistory": "https://github.com/hashpass-tech/lukas-protocol/tree/main/packages/manuscript",
+  "upgrades": [
+    {
+      "version": "0.2.0",
+      "asOf": "2026-12-17",
+      "documentStatus": "Public technical research draft",
+      "repositoryVersion": "0.2.49",
+      "pdf": "/docs/whitepaper-lukas-v0.2.0.pdf",
+      "githubPdf": "https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/releases/v0.2.0/whitepaper-lukas-v0.2.0.pdf",
+      "sha256": "d9748dd0fe32ed3deff25fc074d32e7fc0cfd3f9bca997a3469eb7459cc52e98"
+    }
+  ]
+}

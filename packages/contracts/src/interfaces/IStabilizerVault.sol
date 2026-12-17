@@ -3,14 +3,14 @@ pragma solidity ^0.8.24;
 
 /**
  * @title IStabilizerVault
- * @notice Interface for the LUKAS stabilization vault
- * @dev Handles mint/burn operations and liquidity management for peg maintenance
+ * @notice Interface for the LUKAS reference-response vault prototype
+ * @dev Legacy stabilization method names are retained for ABI compatibility; they do not promise price parity or redemption.
  */
 interface IStabilizerVault {
-    /// @notice Emitted when LUKAS is minted to stabilize an over-peg condition
+    /// @notice Legacy event name; emitted when LUKAS is minted for a response above the LPI reference
     event StabilizationMint(uint256 amount, uint256 poolPrice, uint256 fairPrice);
     
-    /// @notice Emitted when LUKAS is bought back to stabilize an under-peg condition
+    /// @notice Legacy event name; emitted when LUKAS is bought back for a response below the LPI reference
     event StabilizationBuyback(uint256 amount, uint256 poolPrice, uint256 fairPrice);
     
     /// @notice Emitted when liquidity is added to the pool
@@ -20,14 +20,14 @@ interface IStabilizerVault {
     event LiquidityRemoved(uint256 lukasAmount, uint256 usdcAmount);
 
     /**
-     * @notice Mint LUKAS to weaken price when over-peg
+     * @notice Mint LUKAS for an operator-authorized response when pool price is above the LPI reference
      * @param amount Amount of LUKAS to mint
      * @param recipient Address to receive minted LUKAS
      */
     function stabilizeMint(uint256 amount, address recipient) external;
 
     /**
-     * @notice Buyback and burn LUKAS to strengthen price when under-peg
+     * @notice Buy back and burn LUKAS for an operator-authorized response when pool price is below the LPI reference
      * @param amount Amount of LUKAS to buyback
      */
     function stabilizeBuyback(uint256 amount) external;

@@ -35,7 +35,7 @@ Automatic network detection, switching, and monitoring. Get notified when users 
 Complete interface for LUKAS token operations including transfers, approvals, balance queries, and allowance management.
 
 ### 📊 Oracle Integration
-Access real-time price data, peg status, and basket composition from the LatAm Basket Index oracle.
+Read the LPI reference value, the source timestamp, and the project-defined basket weights. Some contract APIs retain legacy “peg” names; those names report price deviation and do not imply a guaranteed market price.
 
 ### 🏦 Vault Operations
 Interact with the Stabilizer Vault for authorized stabilization operations and collateral management.

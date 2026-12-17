@@ -53,7 +53,7 @@ contract StabilizationTester {
     }
 
     /**
-     * @notice Check current peg status and potentially trigger stabilization
+     * @notice Check deviation from the LPI reference and exercise the proposed response path
      */
     function checkAndStabilize() external {
         uint256 poolPrice = priceOracle.getPrice();
@@ -144,7 +144,7 @@ contract StabilizationTester {
     // ============ View Functions ============
 
     /**
-     * @notice Get current peg status
+     * @notice Legacy ABI name for deviation from the LPI reference; no price parity is guaranteed.
      */
     function getPegStatus() 
         external 

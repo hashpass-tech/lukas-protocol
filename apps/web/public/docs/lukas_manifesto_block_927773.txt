@@ -1,70 +1,62 @@
-LUKAS MANIFESTO
-================
+LUKAS: A REGIONAL DIGITAL CURRENCY VISION
+========================================
+
+Vision and community commitments
+
+Current status: The LUKAS token and LPI reference are being developed and tested
+on testnets. Current peso-market inputs are synthetic and project-controlled;
+they are not live foreign-exchange rates. Price stabilization, peso reserves,
+and user redemption have not been live-verified. This manifesto describes the
+project's vision, not guaranteed product capabilities or monetary claims.
 
 1. Money should serve people, not borders.
-   Latin America is one region, one economic story, and millions of lives in motion.
-   Our currencies were never designed for this reality. LUKAS is.
+   Latin America is one region with many currencies, economies, and communities.
+   LUKAS aims to explore shared digital tools that can work across borders.
 
-2. LUKAS is a LatAm basket, not a single flag.
-   1 LUKA tracks the blended strength of BRL, MXN, COP, CLP, and ARS.
-   No single government, bank, or crisis should define the future of everyone else.
+2. LUKAS is a regional reference vision, not a claim of currency backing.
+   The LatAm Peso Index (LPI) is a project-defined weighted calculation over
+   BRL, MXN, COP, CLP, and ARS price inputs. It is not a reserve or redemption
+   right, and its current weights are not independently validated.
 
-3. Stability is a public good, not a luxury product.
-   Stable money is the foundation for saving, building, and planning.
-   It must be programmable, transparent, and available to anyone with a phone.
+3. Access and reliability are goals that require evidence.
+   We aim to build programmable, transparent tools that people can access.
+   Testnet deployments do not establish reliability for savings or payments.
 
-4. The peg lives in code, not in promises.
-   LUKAS is stabilized by open-source algorithms:
-   - On-chain FX prices
-   - Public index math
-   - Uniswap v4 hooks that defend the peg
-   If the code changes, the world can see it. If the peg moves, the math explains why.
+4. Transparency makes mechanisms accountable.
+   We publish source code and explain how the index reference is calculated.
+   Proposed market mechanisms may respond to price deviations, but testnet
+   code does not guarantee a target price or successful stabilization.
 
-5. Liquidity is our central bank.
-   Instead of closed balance sheets, we use open liquidity:
-   - AMMs as real-time FX engines
-   - On-chain vaults as reserves
-   - Arbitrage, not decree, to keep prices honest.
+5. Markets are infrastructure, not backing.
+   Project-owned AMMs and synthetic peso tokens are controlled test markets.
+   They are not live FX venues, peso reserves, or proof of currency backing.
 
-6. Memes are our language, not our excuse.
-   We embrace the meme to spread the idea, not to hide from responsibility.
-   LUKAS is fun on the surface and rigorous underneath:
-   - Serious collateral
-   - Serious risk controls
-   - Serious respect for users’ savings.
+6. Responsible monetary tools need clear risk controls.
+   Collateral policy, redemption terms, governance, and independent risk review
+   must be established before any such capabilities are claimed.
 
-7. LatAm is not an afterthought market.
-   We refuse the narrative that Latin America must wait for global finance to notice it.
-   We build first for Bogotá, São Paulo, Mexico City, Santiago, Buenos Aires — and beyond.
+7. Latin America deserves careful, locally relevant research.
+   We aim to learn from the needs of people and businesses across the region.
 
-8. Open source or it doesn’t count.
-   - The index is open.
-   - The hooks are open.
-   - The vault logic is open.
-   Anyone can inspect, fork, improve, or challenge our design.
+8. Open source or it doesn't count.
+   The index and contract code should remain inspectable and open to challenge.
 
-9. Users are not exit liquidity.
-   The goal is not speculation; the goal is usable, dependable money.
-   - For merchants who accept small payments every day.
-   - For workers who cross borders physically and financially.
-   - For communities that deserve better tools than inflation and capital controls.
+9. Users deserve clear risks and honest status.
+   The goal is to explore useful cross-border tools without presenting a
+   testnet token as dependable money or an investment promise.
 
-10. We are early, not alone.
-    LUKAS stands on the shoulders of many:
-    - Local stablecoins across LatAm
-    - Builders of DeFi primitives
-    - Researchers of FX, risk, and governance
-    Our role is to connect these pieces into one regional monetary layer.
+10. We are early, and evidence must lead the roadmap.
+    We learn from regional payment systems, digital-currency projects, and
+    stablecoin initiatives without claiming that LUKAS has their properties.
 
 Commitment
 ----------
 We will:
 - Ship in the open.
 - Favor simplicity over fragility.
-- Treat users’ trust as the scarcest asset we have.
-- Iterate with caution where it touches people’s savings, and with courage where it expands their options.
+- Treat users' trust as the scarcest asset we have.
+- Move carefully where the work touches people's money.
 
-This text is not a legal contract, but a public commitment:
-a reference point the community can use to hold us accountable.
-
-Signed at block 927773.
+Historical attribution in the earlier text: block 927773. This current
+clarification records the project's vision and status; it is not proof of an
+on-chain deployment or a guarantee of future capabilities.

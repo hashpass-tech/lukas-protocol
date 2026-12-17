@@ -160,7 +160,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // Mobile-friendly options
         metadata: {
           name: 'Lukas Protocol',
-          description: 'LatAm Basket Stablecoin',
+          description: 'Regional digital-currency vision with an LPI reference; current token is on testnet',
           url: typeof window !== 'undefined' ? window.location.origin : 'https://lukas.lat',
           icons: ['https://lukas.lat/logo.png'],
         },
@@ -660,7 +660,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
                   rpcMap,
                   metadata: {
                     name: 'Lukas Protocol',
-                    description: 'LatAm Basket Stablecoin',
+                    description: 'Regional digital-currency vision with an LPI reference; current token is on testnet',
                     url: typeof window !== 'undefined' ? window.location.origin : 'https://lukas.lat',
                     icons: ['https://lukas.lat/logo.png'],
                   },

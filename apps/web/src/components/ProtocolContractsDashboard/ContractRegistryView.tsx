@@ -97,34 +97,24 @@ export default function ContractRegistryView({
           </div>
         );
 
-        if (category === 'Token') {
-          return (
-            <details key={category} className="group rounded-xl border border-border bg-card">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 [&::-webkit-details-marker]:hidden">
-                <span className="flex items-center gap-3">
-                  <span className="h-8 w-1 rounded bg-gradient-to-b from-blue-500 to-purple-500" />
-                  <span>
-                    <span className="block text-xl font-bold text-foreground">Token contracts</span>
-                    <span className="block text-sm text-muted-foreground">{categoryContracts.length} contracts · collapsed to keep the registry readable</span>
+        return (
+          <details key={category} className="group rounded-xl border border-border bg-card">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-3">
+                <span className="h-8 w-1 rounded bg-gradient-to-b from-blue-500 to-purple-500" />
+                <span>
+                  <span className="block text-xl font-bold text-foreground">{category} contracts</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {categoryContracts.length} contract{categoryContracts.length === 1 ? '' : 's'} · click to expand
                   </span>
                 </span>
-                <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="border-t border-border p-4">
-                {cards}
-              </div>
-            </details>
-          );
-        }
-
-        return (
-          <section key={category}>
-            <h2 className="mb-4 flex items-center gap-2 text-2xl font-bold text-foreground">
-              <span className="h-8 w-1 rounded bg-gradient-to-b from-blue-500 to-purple-500" />
-              {category}
-            </h2>
-            {cards}
-          </section>
+              </span>
+              <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="border-t border-border p-4">
+              {cards}
+            </div>
+          </details>
         );
       })}
     </div>

@@ -2,11 +2,15 @@
 sidebar_position: 2
 ---
 
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
 # Tokenómica
 
-LUKAS es un token experimental diseñado para tomar como referencia el LatAm Peso Index (LPI). El whitepaper incluido es un borrador de investigación público v0.1.0. Los contratos actuales son un prototipo de testnet; no garantizan una paridad de mercado, el canje ni un valor de colateral.
+LUKAS es una visión de moneda digital regional con un token actualmente probado en testnets, diseñado para tomar como referencia el LatAm Peso Index (LPI) definido por el proyecto. El documento actual es el <a href={useBaseUrl('/docs/whitepaper-lukas-v0.2.0.pdf')}>borrador público de investigación técnica v0.2.0</a>. Refleja el código fuente y los registros de despliegue al 2026-12-17; esos registros no son una verificación de la cadena en vivo. Los contratos actuales son un prototipo y no garantizan un precio de mercado, canje ni valor de colateral.
 
-## Canasta del whitepaper
+## Canasta de prueba en el código fuente
+
+Estos son los pesos predeterminados del contrato y de la configuración de prueba. Los seleccionó el proyecto; el repositorio no establece una metodología oficial del índice regional ni una justificación independiente.
 
 | Moneda | Peso | Puntos básicos |
 | --- | ---: | ---: |
@@ -22,7 +26,7 @@ El índice es la suma ponderada de las cotizaciones configuradas de USD por mone
 LPI_USD = Σ(currency_USD × currency_weight)
 ```
 
-Los feeds devuelven precios en USD con precisión de 1e8. `LatAmBasketIndex` convierte el resultado a precisión de 1e18 para compararlo con LUKAS/USDC. En el contrato fuente, los pesos solo se pueden establecer mientras se prepara un índice nuevo y deben sumar 10,000 puntos básicos al finalizarlo. Los pesos finalizados no se pueden cambiar. Los valores predeterminados anteriores coinciden con el whitepaper.
+Los feeds devuelven precios en USD con precisión de 1e8. `LatAmBasketIndex` convierte el resultado a precisión de 1e18 para compararlo con LUKAS/USDC. La finalización bloquea los pesos, pero `setFeed` sigue bajo control del propietario después de finalizar. Por ello, el propietario puede cambiar las fuentes de datos sin cambiar la dirección de la canasta. Una versión de producción debe definir cómo se gobiernan y divulgan esos cambios.
 
 ## Flujo de suministro y reequilibrio
 
@@ -43,7 +47,11 @@ La configuración actual de Sepolia registra cinco AMM del proyecto que usan tok
 
 ## Actualizaciones de la canasta
 
-No se pueden cambiar los pesos de la canasta canónica finalizada. Una composición propuesta se puede desplegar como una nueva versión de la canasta, configurarse antes de finalizarla y luego revisarse para su uso. El propietario de gobernanza debe actualizar el hook y la bóveda para que apunten a ese nuevo índice. Esto cambia el valor de referencia sin cambiar la dirección del hook ni el pool; no modifica la composición publicada en el whitepaper de 40/30/15/10/5.
+Una composición propuesta se puede desplegar como una nueva versión de la canasta, configurarse antes de finalizarla y luego revisarse para su uso. Actualizar el hook y la bóveda para que apunten a ese índice es una opción de integración de mercado; la publicación del LPI no requiere un hook de Uniswap v4.
+
+## Decisión de arquitectura de mercado
+
+El hook actual de v4 observa swaps y emite señales; un keeper autorizado e independiente llama al executor. El hook no rebalancea automáticamente el pool. La recomendación provisional es tratarlo como opcional y compararlo con una ruta de mercado/oráculo/keeper sin hook antes de elegir una arquitectura de producción. Consulta la [revisión de arquitectura del manuscrito](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md).
 
 ## Límites actuales
 

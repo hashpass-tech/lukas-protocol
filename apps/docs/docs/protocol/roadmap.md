@@ -36,7 +36,7 @@ The LUKAS Protocol development timeline and milestones.
 ### Achievements
 - ✅ LukasToken ERC-20 contract deployed
 - ✅ LatAmBasketIndex oracle with Chainlink integration
-- ✅ StabilizerVault for peg management
+- ✅ StabilizerVault source for testing reference-deviation responses
 - ✅ Polygon Amoy testnet deployment
 - ✅ Lukas SDK v0.2.35 release
 - ✅ React integration with SSR support
@@ -55,7 +55,7 @@ The LUKAS Protocol development timeline and milestones.
 **Status: Complete (Dec 2025)**
 
 ### Achievements
-- ✅ LukasHook (Simplified) for peg stabilization
+- ✅ Legacy LukasHook prototype for observing LPI-reference deviations
 - 🟡 Sepolia test baseline (basket and five reference AMMs; finalization pending)
 - ✅ LUKAS/USDC liquidity pool on Polygon Amoy
 - ✅ Multi-network support (Amoy + Sepolia)

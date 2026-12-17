@@ -8,8 +8,8 @@ The Lukas SDK is a comprehensive TypeScript/JavaScript library that provides dev
 
 - **Lukas_SDK**: The TypeScript/JavaScript library for interacting with Lukas Protocol
 - **Lukas_Protocol**: The complete smart contract system including LukasToken, StabilizerVault, LukasHook, and LatAmBasketIndex
-- **LukasToken**: The ERC-20 token representing the basket-stable currency pegged to LatAm currencies
-- **StabilizerVault**: Smart contract responsible for maintaining the LUKAS peg through mint/burn operations
+- **LukasToken**: Experimental ERC-20 token with a project-defined LPI reference; no market-price guarantee is implied
+- **StabilizerVault**: Prototype contract for proposed LPI price-deviation responses; it does not guarantee parity or redemption
 - **LatAmBasketIndex**: Oracle contract providing fair price calculations based on weighted LatAm currency basket
 - **LukasHook**: Uniswap v4 hook for automated peg stabilization
 - **Web_Application**: The existing Next.js frontend application that will integrate the SDK

@@ -6,7 +6,8 @@
     "apps/web",
     "apps/docs",
     "packages/lukas-sdk",
-    "packages/legal-content"
+    "packages/legal-content",
+    "packages/manuscript"
   ],
   "engines": {
     "node": "24.21.0"
@@ -19,6 +20,10 @@
     "dev:docs:pt": "PORT=${PORT:-3001} pnpm --filter docs dev:pt",
     "dev:all": "(PORT=3000 pnpm --filter web dev) & (PORT=3001 pnpm --filter docs dev) & wait",
     "docs:translations:check": "node scripts/sync-legal-content.js && node scripts/check-doc-translations.js",
+    "manuscript:validate": "node packages/manuscript/scripts/validate.mjs",
+    "manuscript:build": "node packages/manuscript/scripts/build.mjs",
+    "manuscript:release": "node packages/manuscript/scripts/release.mjs",
+    "manuscript:catalog": "node packages/manuscript/scripts/catalog.mjs",
     "sync:legal": "node scripts/sync-legal-content.js",
     "build": "npm run build --workspace=apps/web",
     "start": "npm run start --workspace=apps/web",

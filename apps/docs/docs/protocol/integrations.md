@@ -20,7 +20,9 @@ See [contract deployment status](../contracts/deployment), [Sepolia peso referen
 
 ## How the current baseline fits together
 
-The Sepolia peso AMMs provide controlled synthetic inputs to the basket index. A future LUKAS/USDC v4 pool would provide the market price observed by the hook. The hook only records observations and reports deviations; it does not trigger trades during a user swap. A separate keeper would call the executor, which checks feed freshness, TWAP, trade limits, cooldown, and minimum output before using the vault and PoolManager.
+The Sepolia peso AMMs provide controlled synthetic inputs to the basket index. A possible LUKAS/USDC v4 pool would provide the market price observed by the hook. The hook only records observations and reports deviations; it does not trigger trades during a user swap. A separate keeper would call the executor, which checks feed freshness, TWAP, trade limits, cooldown, and minimum output before using the vault and PoolManager.
+
+LPI calculation and publication do not require Uniswap v4 or a hook. The v4 integration is an optional market adapter under architecture review, not a selected production requirement. The current source locks weights on finalization but still allows the owner to replace feeds afterward. See the [architecture review](https://github.com/hashpass-tech/lukas-protocol/blob/main/packages/manuscript/docs/ARCHITECTURE_REVIEW.md) for the decision and open gates.
 
 The new hook and executor currently have local Foundry coverage only. Local tests do not establish deployed behavior or independent currency prices. The basket remains unfinalized, and the new pool, hook, and executor remain deployment gates.
 

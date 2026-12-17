@@ -36,7 +36,7 @@ Cronograma y hitos de desarrollo del protocolo LUKAS.
 ### Logros
 - ✅ Contrato ERC-20 LukasToken desplegado
 - ✅ Oráculo LatAmBasketIndex con integración de Chainlink
-- ✅ StabilizerVault para gestionar la paridad
+- ✅ Código de StabilizerVault para probar respuestas a desviaciones de la referencia
 - ✅ Despliegue en la testnet Polygon Amoy
 - ✅ Lanzamiento de Lukas SDK v0.2.35
 - ✅ Integración con React y compatibilidad con SSR
@@ -55,7 +55,7 @@ Cronograma y hitos de desarrollo del protocolo LUKAS.
 **Estado: Completa (Dec 2025)**
 
 ### Logros
-- ✅ LukasHook (simplificado) para estabilizar la paridad
+- ✅ Prototipo LukasHook (simplificado) para observar desviaciones de la referencia LPI
 - 🟡 Configuración base de prueba en Sepolia (canasta y cinco AMM de referencia; falta finalizar)
 - ✅ Pool de liquidez LUKAS/USDC en Polygon Amoy
 - ✅ Compatibilidad con varias redes (Amoy + Sepolia)

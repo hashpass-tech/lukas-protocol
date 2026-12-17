@@ -109,7 +109,7 @@ function LukasTokenModal({
               <p className="leading-relaxed">
                 <Trans
                   i18nKey="lukas.description"
-                  fallback="$LUKAS is the first regional stable-basket meme coin designed to unify Latin American currency volatility into a single, gravity-centered asset. It combines the stability of a basket of major Latin American currencies with the community-driven nature of meme coins."
+                  fallback="$LUKAS is a regional digital-currency vision with a testnet token referencing the project-defined LPI. The index is not collateral, and no market price or user redemption is guaranteed."
                 />
               </p>
             </div>
@@ -120,27 +120,19 @@ function LukasTokenModal({
               </h4>
               <ul className="space-y-2 list-disc list-inside">
                 <li>
-                  <strong><Trans i18nKey="lukas.regional_focus" fallback="Regional Focus:" /></strong>{" "}
-                  <Trans i18nKey="lukas.regional_focus_desc" fallback="Optimized for Latin American markets" />
+                  <strong><Trans i18nKey="lukas.reference_label" fallback="LPI reference:" /></strong>{" "}
+                  <Trans i18nKey="lukas.reference_copy" fallback="A project-defined weighted calculation of five currency prices; not a reserve or redemption right." />
                 </li>
                 <li>
-                  <strong><Trans i18nKey="lukas.stable_basket" fallback="Stable Basket:" /></strong>{" "}
-                  <Trans i18nKey="lukas.stable_basket_desc" fallback="Backed by BRL, MXN, COP, CLP, and ARS" />
-                </li>
-                <li>
-                  <strong><Trans i18nKey="lukas.gravity_centered" fallback="Gravity-Centered:" /></strong>{" "}
-                  <Trans i18nKey="lukas.gravity_centered_desc" fallback="Algorithmically balanced for stability" />
-                </li>
-                <li>
-                  <strong><Trans i18nKey="lukas.community_driven" fallback="Community Driven:" /></strong>{" "}
-                  <Trans i18nKey="lukas.community_driven_desc" fallback="Meme coin culture with real utility" />
+                  <strong><Trans i18nKey="lukas.status_label" fallback="Current status:" /></strong>{" "}
+                  <Trans i18nKey="lukas.status_copy" fallback="Current token is on testnet; no guaranteed market price, live-verified peso reserves, or user redemption." />
                 </li>
               </ul>
             </div>
 
             <div>
               <h4 className="text-lg font-semibold mb-3 text-foreground">
-                <Trans i18nKey="lukas.currency_basket" fallback="Currency Basket" />
+                <Trans i18nKey="lukas.currency_basket" fallback="LPI Composition Weights" />
               </h4>
               <div className="grid grid-cols-2 gap-3">
                 {currencies.map((c) => (
@@ -193,7 +185,7 @@ function ModalHeader({ currency, onClose, showIcon }: ModalHeaderProps) {
           </h3>
           <p className="text-muted-foreground">
             {currency.code === 'LUKAS' ? (
-              <Trans i18nKey="lukas.token.subtitle" fallback="Regional Stable-Basket Meme Coin" />
+              <Trans i18nKey="lukas.token.subtitle" fallback="Regional Digital Currency · LPI Reference" />
             ) : (
               <Trans i18nKey={currency.name} fallback={currency.name} />
             )}
