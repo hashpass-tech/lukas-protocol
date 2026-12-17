@@ -24,6 +24,27 @@ function run(command, args) {
   if (result.status !== 0) throw new Error(command + ' ' + args.join(' ') + ' failed with exit code ' + result.status);
 }
 
+function packageVersionAt(revision) {
+  const packageJson = capture('git', ['show', revision + ':package.json']).stdout;
+  return JSON.parse(packageJson).version;
+}
+
+function findVersionTransitionCommit(version, ref) {
+  const commits = capture('git', ['log', '--first-parent', '--format=%H', ref, '--', 'package.json']).stdout
+    .split('\n')
+    .filter(Boolean);
+
+  for (const commit of commits) {
+    if (packageVersionAt(commit) !== version) continue;
+
+    const parent = capture('git', ['rev-parse', '--verify', commit + '^1'], true);
+    if (parent.status !== 0) return commit;
+    if (packageVersionAt(parent.stdout) !== version) return commit;
+  }
+
+  return null;
+}
+
 try {
   if (capture('git', ['status', '--porcelain']).stdout) {
     throw new Error('Use release:tag from a clean worktree after the release PR is merged.');
@@ -41,12 +62,8 @@ try {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Root package version is not a stable semantic version.');
   const tag = 'v' + version;
 
-  const releaseCommit = capture('git', ['log', '-1', '--first-parent', '--format=%H', 'origin/main', '--', 'package.json']).stdout;
+  const releaseCommit = findVersionTransitionCommit(version, 'origin/main');
   if (!releaseCommit) throw new Error('Could not find the version-change commit on origin/main.');
-  const releasePackage = JSON.parse(capture('git', ['show', releaseCommit + ':package.json']).stdout);
-  if (releasePackage.version !== version) {
-    throw new Error('The latest mainline package version change does not match ' + tag + '.');
-  }
 
   const localTagResult = capture('git', ['rev-parse', '--verify', '--quiet', 'refs/tags/' + tag + '^{commit}'], true);
   const localTagCommit = localTagResult.status === 0 ? localTagResult.stdout : null;

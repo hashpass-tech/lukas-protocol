@@ -28,7 +28,8 @@ function capture(command, commandArgs, allowFailure = false) {
     throw new Error(command + ' ' + commandArgs.join(' ') + ' failed' + (detail ? ': ' + detail : ''));
   }
   if (result.status !== 0 && result.error) throw result.error;
-  return { status: result.status, stdout: (result.stdout || '').trim(), stderr: (result.stderr || '').trim() };
+  const stripLineEnding = (value) => (value || '').replace(/(?:\r?\n)+$/, '');
+  return { status: result.status, stdout: stripLineEnding(result.stdout), stderr: stripLineEnding(result.stderr) };
 }
 
 function run(command, commandArgs) {
@@ -101,6 +102,43 @@ function surfacesFor(files) {
   return Array.from(surfaces);
 }
 
+function latestReleaseTag() {
+  const tags = capture('git', ['tag', '--merged', 'origin/main', '--sort=-version:refname']).stdout
+    .split('\n')
+    .filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
+  return tags[0] || null;
+}
+
+function changedFilesSince(reference) {
+  const range = reference + '...HEAD';
+  return capture('git', ['diff', '--name-status', range]).stdout
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [status, ...paths] = line.split('\t');
+      return { status, path: paths[paths.length - 1] || '' };
+    });
+}
+
+function githubRepository() {
+  const remote = capture('git', ['remote', 'get-url', 'origin']).stdout;
+  const normalized = remote
+    .replace(/^git@github\.com:/, 'https://github.com/')
+    .replace(/^ssh:\/\/git@github\.com\//, 'https://github.com/');
+  const parsed = new URL(normalized);
+  const parts = parsed.pathname.split('/').filter(Boolean);
+  if (parsed.hostname !== 'github.com' || parts.length < 2) {
+    throw new Error('The origin remote must point to a GitHub owner/repository URL.');
+  }
+  const slug = parts.slice(0, 2).join('/').replace(/\.git$/, '');
+  return { slug, url: 'https://github.com/' + slug };
+}
+
+function compareUrl(reference, branch, repositoryUrl) {
+  const compareBase = reference === 'origin/main' ? 'main' : reference;
+  return repositoryUrl.replace(/\/$/, '') + '/compare/' + encodeURIComponent(compareBase) + '...' + encodeURIComponent(branch);
+}
+
 function releaseNotes(version) {
   const changelog = fs.readFileSync(path.join(root, 'docs/CHANGELOG.md'), 'utf8');
   const escaped = version.replaceAll('.', '\\.');
@@ -113,24 +151,41 @@ function releaseNotes(version) {
   return lines.slice(start + 1, end).join('\n').trim() || 'No categorized changes were generated.';
 }
 
-function buildPullRequestBody(version, files, commits) {
+function buildPullRequestBody(version, previousTag, compare, changes, commits) {
+  const files = changes.map((change) => change.path);
   const surfaces = surfacesFor(files);
   const commitList = commits.length
-    ? commits.slice(0, 15).map((subject) => '- ' + subject).join('\n')
+    ? commits.slice(0, 30).map((subject) => '- ' + subject).join('\n') + (commits.length > 30 ? '\n- …and ' + (commits.length - 30) + ' more commits.' : '')
     : '- Release metadata and changelog updates';
   const surfaceList = surfaces.length ? surfaces.map((surface) => '- ' + surface).join('\n') : '- Release metadata';
+  const fileList = changes.length
+    ? changes.map((change) => '- `' + change.status + '` · `' + change.path + '`').join('\n')
+    : '- Release metadata only';
+  const comparison = previousTag
+    ? 'Changes since **' + previousTag + '**: [compare ' + previousTag + ' with this release candidate](' + compare + ').'
+    : 'No earlier version tag is reachable from `main`; compare against the current `main` baseline: [' + compare + '](' + compare + ').';
   return [
-    '## Release promotion',
+    '## Release promotion: v' + version,
     '',
     'Prepare the reviewed web and documentation release **v' + version + '**.',
     '',
-    '## Included changes',
+    '## Previous-version comparison',
+    '',
+    previousTag ? '- Previous release: **' + previousTag + '**' : '- Previous release: no version tag found',
+    '- Candidate release: **v' + version + '**',
+    '- ' + comparison,
+    '',
+    '## Changes included',
     '',
     commitList,
     '',
     '## Affected surfaces',
     '',
     surfaceList,
+    '',
+    '## Changed files since previous release',
+    '',
+    fileList,
     '',
     '## Release notes',
     '',
@@ -151,23 +206,28 @@ function buildPullRequestBody(version, files, commits) {
   ].join('\n');
 }
 
-function publishPullRequest(version) {
+function publishPullRequest(version, previousTag) {
   const branch = capture('git', ['branch', '--show-current']).stdout;
-  const files = capture('git', ['diff', '--name-only', 'origin/main...HEAD']).stdout.split('\n').filter(Boolean);
-  const commits = capture('git', ['log', '--format=%s', 'origin/main..HEAD']).stdout.split('\n').filter(Boolean);
-  const title = 'chore(release): v' + version;
-  const body = buildPullRequestBody(version, files, commits);
+  const baseline = previousTag || 'origin/main';
+  const changes = changedFilesSince(baseline);
+  const commits = capture('git', ['log', '--format=%s', '--no-merges', baseline + '..HEAD']).stdout.split('\n').filter(Boolean);
+  const title = 'Release v' + version;
+  const repository = githubRepository();
+  const compare = compareUrl(baseline, branch, repository.url);
+  const body = buildPullRequestBody(version, previousTag, compare, changes, commits);
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lukas-release-pr-'));
   const bodyPath = path.join(tempDir, 'body.md');
+  const pullRequestPath = path.join(tempDir, 'pull-request.json');
 
   try {
     fs.writeFileSync(bodyPath, body, 'utf8');
+    fs.writeFileSync(pullRequestPath, JSON.stringify({ title, body }), 'utf8');
     const existing = capture('gh', ['pr', 'view', '--json', 'number,url,state,baseRefName'], true);
     if (existing.status === 0) {
       const pullRequest = JSON.parse(existing.stdout);
       if (pullRequest.state !== 'OPEN') throw new Error('The current branch already has a non-open pull request; open a new release branch.');
       if (pullRequest.baseRefName !== 'main') throw new Error('The current branch pull request must target main before it can be used for a release.');
-      run('gh', ['pr', 'edit', String(pullRequest.number), '--title', title, '--body-file', bodyPath]);
+      run('gh', ['api', 'repos/' + repository.slug + '/pulls/' + pullRequest.number, '--method', 'PATCH', '--input', pullRequestPath]);
     } else {
       run('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body-file', bodyPath]);
     }
@@ -201,6 +261,7 @@ try {
   ensureAuthenticatedGh();
 
   run('git', ['fetch', '--quiet', 'origin', 'main']);
+  run('git', ['fetch', '--quiet', '--tags', 'origin']);
   const ancestry = spawnSync('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { cwd: root });
   if (ancestry.status !== 0 && ancestry.error) throw ancestry.error;
   if (ancestry.status !== 0) {
@@ -209,7 +270,9 @@ try {
 
   const currentVersion = readVersion();
   const currentHeadSubject = capture('git', ['log', '-1', '--format=%s']).stdout;
-  const alreadyPrepared = currentHeadSubject === 'chore(release): v' + currentVersion;
+  const releaseCommitSubject = 'chore(release): v' + currentVersion;
+  const releaseSubjects = capture('git', ['log', '--format=%s', '--no-merges', 'origin/main..HEAD']).stdout.split('\n');
+  const alreadyPrepared = currentHeadSubject === releaseCommitSubject || releaseSubjects.includes(releaseCommitSubject);
   const targetVersion = alreadyPrepared ? currentVersion : bumpVersion(currentVersion, requestedType);
 
   assertReleaseTagAvailable('v' + targetVersion);
@@ -235,7 +298,8 @@ try {
   }
 
   run('git', ['push', '--set-upstream', 'origin', branch]);
-  publishPullRequest(targetVersion);
+  const previousTag = latestReleaseTag();
+  publishPullRequest(targetVersion, previousTag);
 } catch (error) {
   console.error('Release promotion failed: ' + error.message);
   process.exitCode = 1;
