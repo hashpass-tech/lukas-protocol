@@ -1,10 +1,10 @@
 # Versioning and Release Workflow
 
-The repository keeps separate versions for the web/docs product and the published SDK.
+The root `package.json` is the single version source for the web app and documentation site. The SDK keeps its own independent version.
 
-## Global web and docs release
+## Prepare a release through a pull request
 
-The root `package.json` is the single version source for the web app and docs site. `@edcalderon/versioning` uses the configured `apps/web` and `apps/docs` packages to synchronize their versions from the root.
+Commit the product changes on a feature branch that includes the latest `origin/main`, then run one of:
 
 ```bash
 pnpm release:patch
@@ -12,24 +12,37 @@ pnpm release:minor
 pnpm release:major
 ```
 
-The legacy aliases remain available:
+The `version:patch`, `version:minor`, and `version:major` aliases use the same required PR flow. They do not provide a version-only bypass.
+
+The release command requires a clean feature branch and authenticated GitHub CLI. It runs the repository private-key scan, synchronizes the root/web/docs versions and release metadata, generates the changelog, validates the synchronized versions, commits only the release metadata, pushes the branch, and creates or updates an open PR targeting `main`. The PR includes the committed changes, generated release notes, affected product surfaces, validation results, and deployment/tag steps. If the PR cannot be opened or updated, the command fails instead of reporting a successful release promotion.
+
+Use `--dry-run` to preview the next version without changing files, creating a commit, pushing a branch, or opening a PR:
 
 ```bash
-pnpm version:patch
-pnpm version:minor
-pnpm version:major
-pnpm version:current
-pnpm version:check
-pnpm version:sync
+pnpm release:patch -- --dry-run
 ```
 
-`pnpm version:check` runs the versioning package's `validate` command and checks the generated metadata copies and the release summary in `docs/README.md`. The deploy workflow runs this check before building either app.
+`pnpm version:check` verifies app packages, public version metadata, and the latest release summary in `docs/README.md`. The Pages workflow runs the same check before building either app. `pnpm version:sync` repairs metadata drift from the root package version; it does not create a release PR.
 
-`pnpm version:sync` runs the versioning package's `sync` command, then refreshes the web metadata and the root documentation release summary. Use it to repair drift from the root version before building.
+## Merge, deploy, and push the tag
 
-The release wrapper runs the repository-wide private-key scan, then calls the supported `@edcalderon/versioning` `patch`, `minor`, or `major` command with commits and tags disabled. It updates the configured app package versions, generates the changelog, refreshes metadata and `docs/README.md`, then updates the title and body of an open PR for the current branch. Create the release branch and PR before running it; GitHub CLI (`gh`) must be installed and authenticated. Use `--dry-run` to preview the next version without changing files. The wrapper does not support a target base branch.
+Review and merge the release PR. The merge push to `main` starts the GitHub Pages workflow, which builds the SDK, web app, and docs site and deploys the combined artifact to [lukas.lat](https://lukas.lat/).
 
-The release PR synchronizes these files:
+After the merge, update a clean local checkout to `origin/main` and run:
+
+```bash
+pnpm release:tag
+```
+
+This command checks version synchronization, confirms the checkout matches `origin/main`, finds the mainline commit that introduced the root version, and creates and pushes its annotated `vX.Y.Z` tag. It is safe to rerun when the remote tag already points to the correct release commit. It refuses to move or overwrite a tag that points elsewhere.
+
+The tag records the release; it does not start a Pages deployment. The `github-pages` environment rejected prior tag-triggered runs because its tag protection rules do not allow those tags, so the supported deployment trigger remains the reviewed merge to `main`.
+
+The repository's `main` branch currently has no server-side pull-request protection. The release commands require a PR for the release flow, but repository-wide enforcement also requires a GitHub branch protection rule or ruleset that requires pull requests before merging to `main`.
+
+## Release metadata
+
+The generated release PR synchronizes:
 
 - `package.json`
 - `apps/web/package.json`
@@ -39,9 +52,7 @@ The release PR synchronizes these files:
 - `docs/CHANGELOG.md`
 - `docs/README.md` latest release summary
 
-The root and public `version.json` files receive the new semantic version, release date, timestamp, and incremented build number. Docusaurus reads the web/docs version directly from the root `package.json`, and reads the SDK version from `packages/lukas-sdk/package.json`. The SDK version remains independently managed.
-
-After the release PR is reviewed and merged, push its matching `vX.Y.Z` tag to trigger the deployment workflow. The release preparation flow does not tag or deploy before merge.
+The root and public `version.json` files record the semantic version, release date, timestamp, and incremented build number. Docusaurus reads the web/docs version from the root `package.json`; the SDK version remains in `packages/lukas-sdk/package.json`.
 
 ## Pre-commit private scan
 
