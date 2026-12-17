@@ -97,11 +97,17 @@ This is a **Turborepo** monorepo containing:
 
 ---
 
-## 📋 Latest Changes (v0.2.50)
+## 📋 Latest Changes (v0.2.51)
+
+### Bug Fixes
+
+* **release:** preserve status formatting in metadata validation ([48f40ff](https://github.com/hashpass-tech/lukas-protocol/commit/48f40ff008965e75f9874ef523c2303e9b7205a9))
+* **release:** tag the root package version transition ([3151f20](https://github.com/hashpass-tech/lukas-protocol/commit/3151f208f97885505ee41866c0d6c90627ef6b15))
+
 
 ### Features
 
-* publish manuscript catalog and clarify LUKAS reference ([d04ae4c](https://github.com/hashpass-tech/lukas-protocol/commit/d04ae4cd429611a8f919b9d9750f888125325127))
+* require release PR promotion and notify app updates ([7b3f39a](https://github.com/hashpass-tech/lukas-protocol/commit/7b3f39a1f67afd4649ecfa2e7f00de4acddc32a9))
 
 For full version history, see [CHANGELOG.md](./CHANGELOG.md) and [GitHub releases](https://github.com/hashpass-tech/lukas-protocol/releases)
 
