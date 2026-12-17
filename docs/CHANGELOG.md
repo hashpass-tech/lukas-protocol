@@ -6,6 +6,7 @@
 * **release:** preserve status formatting in metadata validation ([48f40ff](https://github.com/hashpass-tech/lukas-protocol/commit/48f40ff008965e75f9874ef523c2303e9b7205a9))
 * **release:** tag the root package version transition ([3151f20](https://github.com/hashpass-tech/lukas-protocol/commit/3151f208f97885505ee41866c0d6c90627ef6b15))
 * **release:** update promotion PR metadata through the GitHub REST API
+* **release:** reuse the prepared version when retrying promotion after follow-up commits
 
 
 ### Features

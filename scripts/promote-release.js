@@ -270,7 +270,9 @@ try {
 
   const currentVersion = readVersion();
   const currentHeadSubject = capture('git', ['log', '-1', '--format=%s']).stdout;
-  const alreadyPrepared = currentHeadSubject === 'chore(release): v' + currentVersion;
+  const releaseCommitSubject = 'chore(release): v' + currentVersion;
+  const releaseSubjects = capture('git', ['log', '--format=%s', '--no-merges', 'origin/main..HEAD']).stdout.split('\n');
+  const alreadyPrepared = currentHeadSubject === releaseCommitSubject || releaseSubjects.includes(releaseCommitSubject);
   const targetVersion = alreadyPrepared ? currentVersion : bumpVersion(currentVersion, requestedType);
 
   assertReleaseTagAvailable('v' + targetVersion);
